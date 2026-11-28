@@ -8,3 +8,10 @@ disable = [
 [MD013]
 line-length = 160
 reflow = true
+
+[MD033]
+table-allowed-elements = [ "br" ]
+
+[per-file-ignores]
+"docs/performance/current.md" = [ "MD033" ]
+"docs/performance/runs/runs/*/report.md" = [ "MD033" ]

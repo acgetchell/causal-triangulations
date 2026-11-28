@@ -177,14 +177,14 @@ To compare [Criterion] timings before and after a change on the same host, follo
 
 <!-- performance-summary:start -->
 
-Run: `a1976285eeff217f9c8a6828b824746be31b726776ab0d6940adb633b984d023`. Statistic: median. Unit: ns. Confidence level: 95%.
+Run: `dfe86b85ef8d0b029372c5f0bf81581109d3e06bfd5856b830eab9d176aa6121`. Statistic: median. Unit: ns. Confidence level: 95%.
 
-- Current: current phase, v0.2.0 working-tree snapshot based on commit 70cecc65d5d6e5c8223c0042ead9403a792e3fdf; measured source SHA-256
+- Current: current phase, v0.2.0 working-tree snapshot based on commit 1c9c8fec9a3d95d6e3d1564d289f39d85e148163; measured source SHA-256
   cc9132a12e4c1edfd4f1b1ea1f15b41fb14413b9715f294ea854b48196fe56bf.
 
 | Case | Current |
 | --- | --- |
-| State-dependent Metropolis proposal | 2.79084e+07<br>[2.76763e+07, 2.81435e+07] |
+| State-dependent Metropolis proposal | 2.81428e+07<br>[2.78708e+07, 2.83167e+07] |
 
 Intervals are recorded marginal timing intervals; ratios are point estimates, with no ratio intervals or significance claims.
 Time reduction is 100 × (numerator − denominator) / numerator; positive means less denominator time.
@@ -196,10 +196,10 @@ Selection coverage:
 - [Evidence envelope][rrt-performance-link-2]
 
 [rrt-performance-link-1]:
-  <https://github.com/acgetchell/causal-triangulations/blob/v0.2.0/docs/performance/runs/runs/a1976285eeff217f9c8a6828b824746be31b726776ab0d6940adb633b984d023/run.json>
+  <https://github.com/acgetchell/causal-triangulations/blob/v0.2.0/docs/performance/runs/runs/dfe86b85ef8d0b029372c5f0bf81581109d3e06bfd5856b830eab9d176aa6121/run.json>
 
 [rrt-performance-link-2]:
-  <https://github.com/acgetchell/causal-triangulations/blob/v0.2.0/docs/performance/runs/runs/a1976285eeff217f9c8a6828b824746be31b726776ab0d6940adb633b984d023/evidence.json>
+  <https://github.com/acgetchell/causal-triangulations/blob/v0.2.0/docs/performance/runs/runs/dfe86b85ef8d0b029372c5f0bf81581109d3e06bfd5856b830eab9d176aa6121/evidence.json>
 
 <!-- performance-summary:end -->
 

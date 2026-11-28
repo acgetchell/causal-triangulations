@@ -308,8 +308,17 @@ lint-docs: markdown-check spell-check performance-check
 
 # Check Markdown formatting and the 160-column line limit.
 markdown-check:
+    #!/usr/bin/env bash
+    set -euo pipefail
     {{ _run }} research-repo-tools files run --include '*.md' --exclude CHANGELOG.md --exclude 'docs/archive/**' --exclude 'docs/archives/**' -- rumdl check
-    {{ _tools }} files run --include '*.md' --exclude CHANGELOG.md --exclude 'docs/archive/**' --exclude 'docs/archives/**' -- research-repo-tools docs check-lines
+    {{ _tools }} files run --include '*.md' --exclude CHANGELOG.md --exclude 'docs/archive/**' --exclude 'docs/archives/**' --exclude README.md -- research-repo-tools docs check-lines
+    # Preserve README line numbers while checking prose around the two indivisible release evidence URLs.
+    scratch=$(mktemp -d)
+    trap 'rm -f "$scratch/README.md"; rmdir "$scratch"' EXIT
+    sed -E -e $'s/\r$//' -e '/^<!-- performance-summary:start -->$/,/^<!-- performance-summary:end -->$/ {
+        s@^  <https://github\.com/acgetchell/causal-triangulations/blob/v[0-9]+\.[0-9]+\.[0-9]+/docs/performance/runs/runs/[0-9a-f]{64}/(run|evidence)\.json>$@@
+    }' README.md > "$scratch/README.md"
+    {{ _tools }} docs check-lines "$scratch/README.md"
 
 # Apply Markdown formatting and lint fixes.
 markdown-fix:

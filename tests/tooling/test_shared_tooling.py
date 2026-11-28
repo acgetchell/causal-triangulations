@@ -381,6 +381,7 @@ def test_validation_graph_orders_static_checks_and_stops_on_failure(
         stub.write_text(stub_script, encoding="utf-8", newline="\n")
         stub.chmod(0o700)
     (tmp_path / "justfile").write_bytes((ROOT / "justfile").read_bytes())
+    (tmp_path / "README.md").write_bytes((ROOT / "README.md").read_bytes())
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
     log = tmp_path / "validation.log"
     monkeypatch.setenv("VALIDATION_LOG", log.as_posix())

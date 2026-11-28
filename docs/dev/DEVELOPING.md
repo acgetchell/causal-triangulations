@@ -338,7 +338,7 @@ Use `just toml-lint` or `just toml-fmt-check` for a single check.
 
 Markdown files are checked and fixed with `rumdl`. The repository uses a
 160-column Markdown width, and `just markdown-check` also runs a raw line-length
-guard so constructs that `rumdl` exempts from MD013 still respect that limit.
+guard. Markdown table rows and the generated README's standalone links to the tagged run and evidence JSON are exempt from the raw limit.
 
 Commands:
 

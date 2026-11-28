@@ -263,6 +263,7 @@ causal-triangulations/
 ├── .bencher.toml
 ├── .codecov.yml
 ├── .coderabbit.yml
+├── .gitleaks.toml
 ├── .gitignore
 ├── .python-version
 ├── .taplo.toml

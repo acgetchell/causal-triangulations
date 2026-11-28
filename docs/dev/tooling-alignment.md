@@ -73,6 +73,14 @@ Registry-only release jobs keep an independently reviewed package version and up
 
 ## Single acquisition for the v0.2.0 benchmark series
 
+RRT renders the release README interval with a line break and the full reports with HTML tables. MCMC and la-stack exclude generated reports from Markdown
+linting. CDT exempts the two generated report paths from MD033 and permits line breaks in Markdown table cells. The raw README width check exempts only the
+tagged run and evidence URLs in the generated section. The release report verifier checks both report copies against the retained evidence.
+
+CDT uses MCMC's Gitleaks rule for the same Criterion archive layout. The generic API key detector matches the suffix of the `tukey.json` field name.
+All 54 values in the first CDT run decode to arrays of four finite outlier fences. The exception checks both the run path and the encoded numeric field.
+The spelling check excludes the archived machine-readable run payload, which contains Base64 samples. It still checks the rendered reports and README.
+
 The published v0.3.3 package contains the rehearsed RRT commit `2f21d77d54457ee54a070c82a655b3d254d76ab1`, including the staged-asset and
 clean-package checks from [RRT #278](https://github.com/acgetchell/research-repo-tools/pull/278) and immutable benchmark series verification from
 [RRT #280](https://github.com/acgetchell/research-repo-tools/pull/280). CDT uses the PyPI release in the project and isolated release runtimes.
