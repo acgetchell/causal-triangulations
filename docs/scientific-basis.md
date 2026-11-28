@@ -126,8 +126,8 @@ manually and inspect volume, action, and acceptance diagnostics.
 ## Profile Conventions
 
 Initial-data configuration uses a **spatial-vertex profile** `N₀(t)`: each entry is the number of vertices on one spatial slice. The embedded runner's
-scalar trace CSV records the **slab-triangle profile** `N₂(t)`, the number of triangles between successive slices. Its scheduled periodic measurements
-also record **spatial loop lengths**. Each length counts spacelike links around one circular slice and equals its vertex count.
+scalar trace CSV records the **slab-triangle profile** `N₂(t)`, the number of triangles between successive slices. In foliated toroidal runs, scheduled
+measurements also record **spatial loop lengths**. Each length counts spacelike links around one circular slice and equals that slice's vertex count.
 The [finite-volume benchmark](finite-volume-validation.md#sampling-protocol) compares these ordered loop lengths with the exact law.
 
 Assigning normalized edge lengths makes each simplex of a given causal type carry a fixed geometric volume factor; it does not make a vertex count equal to a

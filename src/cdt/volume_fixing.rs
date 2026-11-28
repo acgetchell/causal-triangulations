@@ -131,8 +131,8 @@ impl VolumeFixing {
         self.scaled_count(distance * distance)
     }
 
-    /// Computes the quadratic difference from integer counts and rounds once.
-    /// This is the change in [`Self::action`] from `before` to `before + change`.
+    /// Computes the change in quadratic bias from `before` to `before + change`.
+    /// It rounds the polynomial difference once. Subtracting two separately rounded [`Self::action`] values can give a different result.
     pub(crate) fn delta(self, before: usize, change: i32) -> f64 {
         let distance = i128::try_from(before).expect("supported usize fits i128")
             - i128::from(self.target.get());
