@@ -2827,6 +2827,8 @@ impl SimulationResultsBackend {
     }
 
     /// Computes per-slice standard deviations of [`Measurement::slab_triangle_profile`].
+    /// It first computes each slice's mean, then sums squared deviations in a second pass.
+    /// See the [two-pass variance algorithm of Chan, Golub, and LeVeque](https://doi.org/10.1080/00031305.1983.10483115).
     ///
     /// The sample standard deviation is evaluated over post-thermalization
     /// measurements, using the same configured selection as
@@ -2889,6 +2891,7 @@ impl SimulationResultsBackend {
     }
 
     /// Estimates the all-scale effective Hausdorff slope of the final triangulation.
+    /// For the graph-distance volume observable, see [Ambjørn, Budd, and Watabiki](https://doi.org/10.1016/j.physletb.2014.07.047).
     ///
     /// This is a single-state post-simulation observable computed from
     /// `self.triangulation`, the final triangulation, using dual-graph geodesic
@@ -2927,6 +2930,7 @@ impl SimulationResultsBackend {
     }
 
     /// Estimates the short-time effective spectral dimension of the final triangulation.
+    /// For the diffusion-return definition, see [Ambjørn, Jurkiewicz, and Loll](https://doi.org/10.1103/PhysRevLett.95.171301).
     ///
     /// This is a single-state post-simulation observable computed from
     /// `self.triangulation`, the final triangulation, using dual-graph
@@ -3170,6 +3174,8 @@ fn mean_slab_count(total: u128, samples: usize) -> f64 {
 }
 
 /// Rounds the arithmetic mean of finite measurement actions once.
+/// A [dynamic interval filter](https://doi.org/10.1016/S0166-218X(00)00231-6) accepts the mean when both endpoints round
+/// identically after division. Otherwise the sum and division use exact rationals.
 fn mean_measurement_action(measurements: &[Measurement]) -> f64 {
     if measurements.is_empty() {
         return 0.0;

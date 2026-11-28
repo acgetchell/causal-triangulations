@@ -55,14 +55,8 @@ cargo build --release
 
 ## Customization
 
-The basic simulation and parameter sweep keep editable parameters near the top.
-
-```bash
-VERTICES_PER_SLICE=4
-TIMESLICES=5
-STEPS=1000
-TEMPERATURE=1.0
-```
+In `basic_simulation.sh`, edit the flags passed to `./target/release/cdt`. The example uses four vertices per slice, five time slices,
+1,000 steps, and temperature 1.0.
 
 For sweeps, edit the temperature list and fixed lattice parameters:
 

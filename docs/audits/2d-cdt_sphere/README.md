@@ -116,8 +116,8 @@ topology of the stored complexes audited here. No author contact was made.
 
 ## Acceptance-Law Discrepancy
 
-This additional source audit concerns the same immutable pin, not the topology classification above. We have not changed the reference simulator or rerun
-the retained trajectories. The following is an analytic counterexample to interpreting its volume-fixing factors as the finite differences of the stated
+For this additional audit I examined the volume-fixing factors at the same pinned revision without changing the reference simulator or rerunning the
+retained trajectories. The following is an analytic counterexample to interpreting its volume-fixing factors as the finite differences of the stated
 quadratic bias, and also to interpreting both factors as correct Hastings ratios for a linear absolute-deviation bias.
 
 Write `N = N2`, target `Nt`, strength `epsilon > 0`, vertex count `V`, and count of degree-four removal candidates `n4`. In
@@ -169,7 +169,7 @@ checks:
 
 - The reduced pools admit 100,000 vertices, 200,000 triangles, and 300,000 links. A valid width-three torus with `T=33334` requires `V=100002`, `F=200004`,
   and `E=300006`: it already exceeds those capacities during import, before the harness's later size guard. The upstream pool capacity is larger; this is a
-  limitation of our retained reduced-capacity harness, not a mathematical defect in that torus. The documented 4,096-attempt runs remain below the pools:
+  limitation of the retained reduced-capacity harness, not a mathematical defect in that torus. The documented 4,096-attempt runs remain below the pools:
   `V <= 12+4096 = 4108`, `F=2V <= 8216`, and `E=3V <= 12324`. Validate import sizes before invoking this harness.
 - Its `std::stoi` attempt parser does not require complete consumption. For example, `0junk` parses as zero and produces an initial-only workload.
   Supply a complete nonnegative decimal integer in range and independently check the recorded total attempts; parser success alone does not certify the

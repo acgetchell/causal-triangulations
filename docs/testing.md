@@ -6,13 +6,15 @@ in `docs/dev/testing.md` and `docs/dev/DEVELOPING.md`.
 ## Current Coverage
 
 - **Library unit tests**: `cargo test --lib` currently runs the core Rust test suite across CDT, geometry, configuration, and utility modules.
-- **Integration tests**: `tests/integration_tests.rs`, `tests/cli.rs`, `tests/proposal_policy.rs`, `tests/proptest_foliation.rs`,
-  `tests/proptest_metropolis.rs`, and `tests/proptest_config.rs` cover public workflows, CLI validation, proposal endpoint probabilities, foliation
-  invariants, Metropolis scoring, and property-test configuration precedence.
+- **Integration tests**: the [integration suites](../tests/) cover public workflows, CLI validation, proposal endpoint probabilities, foliation
+  invariants, Metropolis scoring, and property-test configuration precedence. [Validation analysis](../tests/validation_analysis.rs)
+  exercises chain artifacts and dependence-aware diagnostics.
 - **Python tooling tests**: `tests/tooling/` covers the installed shared tooling and CDT configuration, including benchmark, example, notebook, and
   release contracts.
 - **Documentation tests**: public doctests run through `just test-doc` and as part of the broader CI path.
 - **Examples and benchmark compilation**: `just ci` compiles benchmarks and runs all example programs.
+- **Tutorials**: the [CLI examples](RUNNING.md#topology-examples) cover open strips and tori. The [quickstart notebook](../notebooks/00_quickstart.ipynb)
+  plots running acceptance for a short simulation.
 
 The issue #105 toroidal regression is covered by `tests/integration_tests.rs::test_toroidal_metropolis_accepts_periodic_moves_and_preserves_topology`, which
 runs a seeded S¹×S¹ Metropolis simulation, requires at least one accepted periodic move, and verifies topology, foliation, causality, simplex classification,
@@ -69,13 +71,11 @@ The Delaunay and mock backends have direct tests for mutation and query paths, b
 
 ### Metropolis Edge Cases
 
-- Zero-step and measurement-boundary schedules.
 - Long seeded runs that assert aggregate behavior without becoming slow or brittle.
 
 ### Documentation and Examples
 
 - Continue adding runnable doctests for public APIs that expose stable workflows.
-- Add tutorial examples for open-boundary strips, toroidal runs, and acceptance-rate interpretation.
 - Keep `docs/roadmap.md` high level; concrete test gaps should be tracked as GitHub issues when they become actionable.
 
 ## Coverage Workflow

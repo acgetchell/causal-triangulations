@@ -7,18 +7,14 @@ Per-vertex time labels, edge classification, and causal validation for 1+1 CDT.
 In Causal Dynamical Triangulations (Ambjørn, Jurkiewicz, Loll 2001), spacetime is built from simplices arranged in a **foliation** — a layered structure
 where each time slice is a spatial manifold and adjacent slices are connected by timelike edges.
 
-For the periodic 1+1 CDT cases:
+The constructors support two 1+1 spacetime topologies:
 
-- **Spatial topology**: S¹ (circle) — each time slice is a ring of spacelike edges
-- **Time direction**: [0, T] (cylinder) or S¹ (torus, periodic time)
-- **Edge classification**: spacelike (both endpoints at same t) or timelike (endpoints at t and t±1)
-- **Causality constraint**: no edge may span more than one time slice (|Δt| ≤ 1)
+- `from_cdt_strip()` builds a strip with interval-shaped spatial slices and open time boundaries.
+- `from_toroidal_cdt()` builds a torus with circular spatial slices and periodic time.
 
-This implementation also supports open-boundary strip variants. `from_toroidal_cdt()` builds the periodic S¹ × S¹ toroidal case, while
-`from_cdt_strip()` builds regular open spatial-interval strip geometries over discrete time. Profile constructors,
-`from_cdt_strip_spatial_vertex_profile()` and `from_toroidal_cdt_spatial_vertex_profile()`, accept explicit per-slice spatial-vertex counts `N₀(t)` for
-nonuniform initial data. All constructor families use the same edge classification and causality constraint, but their topology metadata and boundary
-expectations differ.
+Spacelike edges join vertices on the same slice. Timelike edges join adjacent slices. On a torus with `T` slices, labels `T − 1` and `0` are adjacent
+across the time seam. The profile constructors `from_cdt_strip_spatial_vertex_profile()` and `from_toroidal_cdt_spatial_vertex_profile()` accept explicit
+per-slice spatial-vertex counts `N₀(t)` for nonuniform initial data.
 
 ## Architecture
 
@@ -35,7 +31,8 @@ CdtTriangulation<B>
 ├── metadata: CdtMetadata    (time_slices, dimension, topology, creation facts)
 └── foliation: Option<Foliation>
     ├── slice_sizes: Vec<usize>  (per-slice vertex counts)
-    └── num_slices: u32
+    ├── num_slices: NonZeroU32
+    └── labeled_vertices: usize (checked sum of slice_sizes)
 ```
 
 Vertex data is set at construction time via `Vertex::try_new_with_data(coordinates, t)`. For post-construction labeling (e.g.,
@@ -112,7 +109,7 @@ making Level 5 part of the normal evolved-state ensemble.
 Checkpoint restoration follows the evolved contract, not the initialization contract. The geometry adapter reconstructs the serialized topology-aware
 Levels 1-4 owner in strict representation-preserving mode, retaining periodic domains, periodic realizations (including relative lift offsets), exact
 connectivity, and payloads. It does not run Level 5 repair or retriangulation, because either would change the sampled Markov-chain state. The restored
-wrapper then validates toroidal topology, foliation, causality, and strict simplex classification before publishing the checkpoint.
+wrapper then checks the configured topology and, for foliated CDT states, the foliation, causality, and strict simplex classification.
 
 All named CDT profiles require current foliation bookkeeping so strict causal simplex validity is actually evaluated. Raw triangulations from
 `from_random_points()` and `from_seeded_points()` remain available for geometry tests and experiments, but they are outside these named CDT profiles;
@@ -187,7 +184,8 @@ refresh profile totals, and invalidate affected caches. The upstream bistellar-e
 and the trusted pre-state justify carrying unchanged invariants forward; finalization does not globally rebuild foliation or rescan every slice after each
 move. Failures are rolled back. Debug finalization rescans CDT-owned topology, foliation, causality, and simplex classification while retaining the backend
 transaction's embedding evidence. Explicit `validate()` calls, configured cadence checks, and final result construction also request whole-embedding
-validation. The [periodic realization audit](audits/delaunay-periodic-realization.md) records an unresolved discrepancy between local and global evidence.
+validation. The [periodic realization audit](audits/delaunay-periodic-realization.md#published-correction) documents the Delaunay 0.8.4 correction and
+the regression tests for the original false positive.
 
 Unfoliated geometry experiments use a separate internal geometry/topology contract for mutation, checkpoint, and result integrity. That compatibility path is
 not a CDT validation profile and makes no causal-validity claim.
@@ -197,8 +195,8 @@ not a CDT validation profile and makes no causal-validity claim.
 Face-level check reading time labels directly from vertex data:
 
 - Every triangle must contain exactly one spacelike edge and two timelike edges
-- Returns `CdtError::CausalityViolation { time_0, time_1 }` if any triangle spans >1 slice
-- Returns `CdtError::ValidationFailed { check: "causality", .. }` if a triangle is not a strict CDT simplex
+- Returns `CdtError::CausalityViolation { time_0, time_1, step_distance }` when an edge spans more than one time step, using circular distance on a torus
+- Returns `CdtError::ValidationFailed` with `CdtValidationCheck::Causality` and `CdtValidationFailure::InvalidCdtTriangle` for the wrong edge-type counts
 
 ### `validate_simplex_classification()`
 
@@ -206,7 +204,7 @@ Strict simplex-classification check:
 
 - Succeeds vacuously when no foliation is present
 - Requires every foliated face to classify as `Up` or `Down`
-- Returns `CdtError::ValidationFailed { check: "simplex_classification", .. }` for same-slice or otherwise unclassifiable triangles
+- Returns `CdtError::ValidationFailed` with `CdtValidationCheck::SimplexClassification` and `CdtValidationFailure::NonStrictSimplex` for an unclassifiable face
 
 ### `strict_causal_simplex_violation_count()`
 
@@ -218,10 +216,9 @@ Invariant counter:
 
 ## Error Handling
 
-- `CdtError::CausalityViolation { time_0, time_1 }` — structured error for time labels spanning more than one slice step
+- `CdtError::CausalityViolation { time_0, time_1, step_distance }` — endpoint labels and topology-aware distance for a nonadjacent edge
 - `CdtError::DelaunayGenerationFailed` — from explicit CDT constructors when builder output is inconsistent, with detailed construction context
-- `CdtError::ValidationFailed { check, detail }` — for structural foliation issues and foliation-assignment failures, for example unreadable vertex
-  coordinates
+- `CdtError::ValidationFailed { check, failure }` — the validation phase and typed cause, for example an unavailable coordinate during foliation assignment
 - `CdtError::InvalidGenerationParameters` — for invalid constructor parameters
 
 ## Regression Coverage

@@ -22,6 +22,8 @@ use std::path::Path;
 
 type Family<T> = [T; CONDITIONS.len()];
 
+/// Computes [Holm's step-down adjusted p-values](https://www.jstor.org/stable/4615733)
+/// across the four torus conditions and returns them in the original condition order.
 pub fn holm(values: Family<PValue>) -> Family<PValue> {
     const MULTIPLIERS: Family<u16> = [4, 3, 2, 1];
     let mut indices: Family<usize> = std::array::from_fn(|i| i);

@@ -699,6 +699,8 @@ fn unresolved_proposed_marking_stops_chain_before_commit() {
     assert_eq!(chain.total_steps(), 0);
 }
 
+/// Checks how this crate's slice markings recover the symmetry factor in the
+/// [CDT sum over triangulations, Eq. (4)](https://arxiv.org/html/2310.16744v1#S1.SS3).
 #[test]
 fn summing_computational_markings_recovers_inverse_automorphism_weight() {
     let base = IntrinsicCdtTriangulation::from_spatial_loop_lengths(&[3, 3, 3])

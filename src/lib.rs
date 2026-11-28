@@ -12,11 +12,11 @@
 //!
 //! # Key Features
 //!
-//! - Integration with delaunay crate for proper Delaunay triangulations
+//! - Geometry construction, local edits, and validation through the Delaunay backend
 //! - 2D Regge Action calculation for CDT
 //! - Foliated 2D triangulation construction and validation
-//! - Foliation-aware 2D ergodic moves backed by bistellar flips
-//! - Metropolis-Hastings sampling over foliation-aware 2D ergodic moves
+//! - Foliation-aware 2D moves backed by bistellar flips
+//! - Metropolis-Hastings sampling on embedded triangulations and intrinsic periodic states
 //! - Slab-triangle profiles and finite-graph effective dimensional observables
 //!   for CDT analysis
 //! - Trace CSV/JSON simulation output and resumable serde-backed CDT/MCMC checkpoints
@@ -28,7 +28,8 @@
 //!
 //! # Feature flags
 //!
-//! - `cli` is enabled by default and builds the `cdt` binary and CLI parsing APIs.
+//! - `cli` (default) builds the `cdt` simulation binary, the `cdt-validation` chain runner,
+//!   CLI parsing APIs, and the Rust validation bundle API in `prelude::simulation::validation`.
 //! - `slow-tests` enables the repository's large toroidal checkpoint stress test.
 //!
 //! # Sampling interfaces

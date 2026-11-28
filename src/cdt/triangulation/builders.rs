@@ -1157,6 +1157,9 @@ impl CdtTriangulation<DelaunayBackend2D> {
 
     /// Construct a Delaunay-backed 1+1 CDT strip by filtering surplus labeled points.
     ///
+    /// Filtering a Delaunay mesh by the time labels of its simplices follows the
+    /// construction strategy of [CDT++](https://doi.org/10.5281/zenodo.21487043).
+    ///
     /// Starts from a valid Delaunay triangulation containing a regular
     /// open-boundary CDT strip plus deterministic surplus vertices whose
     /// coordinates are intentionally placed near the opposite temporal boundary.

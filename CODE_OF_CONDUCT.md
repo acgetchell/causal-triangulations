@@ -139,7 +139,7 @@ This Code of Conduct may be updated as the community grows and evolves. Changes 
 ## Acknowledgment
 
 These principles are adapted from the [UC Davis Principles of Community][uc-davis-principles], which were developed through a collaborative process involving
-the entire UC Davis community. We thank UC Davis for providing this thoughtful framework for inclusive community building.
+the entire UC Davis community. I thank UC Davis for providing this thoughtful framework for inclusive community building.
 
 ---
 
@@ -147,4 +147,4 @@ the entire UC Davis community. We thank UC Davis for providing this thoughtful f
 [maintainer]: mailto:adam@adamgetchell.org
 [uc-davis-principles]: https://principles.ucdavis.edu/
 
-Last updated: October 2025
+Last updated: November 2026

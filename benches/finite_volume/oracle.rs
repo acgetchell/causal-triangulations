@@ -34,6 +34,10 @@ fn binomial(n: u32, k: u32) -> u64 {
 }
 
 impl Oracle {
+    /// Extracts fixed-volume profile weights from the marked-entrance one-step propagator in
+    /// [Ambjørn and Loll, Eq. (17)](https://arxiv.org/pdf/hep-th/9805108#page=6).
+    /// For adjacent loop lengths `a` and `b` the coefficient is `binomial(a+b-1, a-1)`.
+    /// The benchmark closes time periodically, fixes the total triangle count, and requires each loop length to be at least three.
     pub fn new(condition: Condition) -> Result<Self, Error> {
         let max = condition.triangles / 2 - 3 * (condition.slices - 1);
         let size = max as usize + 1;

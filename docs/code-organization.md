@@ -1,292 +1,301 @@
 # Code Organization Guide
 
-This document lists the files checked into the repository and summarizes the architecture-sensitive module boundaries for the causal-triangulations crate.
+This guide explains where the crate's geometry, CDT, and tooling responsibilities live. See [Repository Areas](#repository-areas) for entry points.
 
 ## Project Structure
 
 ### Complete Directory Tree
 
-> **Tip**: regenerate this tree from tracked files:
->
-> ```bash
-> git --no-pager ls-files | LC_ALL=C sort | \
->   LC_ALL=C tree -a --charset UTF-8 --dirsfirst --noreport -F --fromfile
-> ```
->
-> This keeps the directory tree synchronized with the files that GitHub will display.
+The tree shows the files tracked by Git in this checkout. To regenerate it from the repository root, run:
+
+```bash
+git --no-pager ls-files | LC_ALL=C sort | LC_ALL=C tree -a --charset UTF-8 --dirsfirst --noreport -F --fromfile
+```
 
 ```text
-causal-triangulations/
+./
 ├── .config/
-│   └── nextest.toml
+│   └── nextest.toml
 ├── .github/
-│   ├── actions/
-│   │   └── setup-toolchain/
-│   │       └── action.yml
-│   ├── workflows/
-│   │   ├── audit.yml
-│   │   ├── ci.yml
-│   │   ├── codecov.yml
-│   │   ├── codeql.yml
-│   │   ├── dependabot-auto-merge.yml
-│   │   ├── gitleaks.yml
-│   │   ├── osv.yml
-│   │   ├── performance.yml
-│   │   ├── prepare-release.yml
-│   │   ├── publish-crates.yml
-│   │   ├── release-benchmarks.yml
-│   │   ├── rust-clippy.yml
-│   │   ├── semgrep-sarif.yml
-│   │   └── zizmor.yml
-│   ├── action-updates.toml
-│   ├── CODEOWNERS
-│   └── dependabot.yml
+│   ├── actions/
+│   │   └── setup-toolchain/
+│   │       └── action.yml
+│   ├── workflows/
+│   │   ├── audit.yml
+│   │   ├── ci.yml
+│   │   ├── codecov.yml
+│   │   ├── codeql.yml
+│   │   ├── dependabot-auto-merge.yml
+│   │   ├── gitleaks.yml
+│   │   ├── osv.yml
+│   │   ├── performance.yml
+│   │   ├── prepare-release.yml
+│   │   ├── publish-crates.yml
+│   │   ├── release-benchmarks.yml
+│   │   ├── rust-clippy.yml
+│   │   ├── semgrep-sarif.yml
+│   │   └── zizmor.yml
+│   ├── CODEOWNERS
+│   ├── action-updates.toml
+│   └── dependabot.yml
 ├── benches/
-│   ├── finite_volume/
-│   │   ├── acquire.rs
-│   │   ├── assessment.rs
-│   │   ├── bootstrap.rs
-│   │   ├── build.rs
-│   │   ├── calibration.rs
-│   │   ├── data.rs
-│   │   ├── evidence.rs
-│   │   ├── final-confirmation-report.json
-│   │   ├── main.rs
-│   │   ├── moment_controls.rs
-│   │   ├── oracle.rs
-│   │   └── probability.rs
-│   ├── support/
-│   │   └── or_abort.rs
-│   ├── allocation_profile.rs
-│   ├── cdt_benchmarks.rs
-│   ├── ci_performance_suite.rs
-│   └── README.md
+│   ├── finite_volume/
+│   │   ├── acquire.rs
+│   │   ├── assessment.rs
+│   │   ├── bootstrap.rs
+│   │   ├── build.rs
+│   │   ├── calibration.rs
+│   │   ├── data.rs
+│   │   ├── evidence.rs
+│   │   ├── final-confirmation-report.json
+│   │   ├── main.rs
+│   │   ├── moment_controls.rs
+│   │   ├── oracle.rs
+│   │   └── probability.rs
+│   ├── support/
+│   │   └── or_abort.rs
+│   ├── README.md
+│   ├── allocation_profile.rs
+│   ├── cdt_benchmarks.rs
+│   └── ci_performance_suite.rs
 ├── benchmark-series/
-│   └── cdt-release-signal.toml
+│   └── cdt-release-signal.toml
 ├── docs/
-│   ├── archives/
-│   │   └── changelog/
-│   │       └── 0.0.md
-│   ├── assets/
-│   │   └── foliated-spacetime.svg
-│   ├── audits/
-│   │   ├── 2d-cdt_sphere/
-│   │   │   ├── checks/
-│   │   │   │   ├── __init__.py
-│   │   │   │   ├── test_topology.py
-│   │   │   │   └── topology.py
-│   │   │   ├── evidence/
-│   │   │   │   ├── build.sha256
-│   │   │   │   ├── census.json
-│   │   │   │   ├── compiler.txt
-│   │   │   │   ├── false-evolved.dat
-│   │   │   │   ├── false-evolved.json
-│   │   │   │   ├── false-initial.dat
-│   │   │   │   ├── false-initial.json
-│   │   │   │   ├── gap-input.dat
-│   │   │   │   ├── history.json
-│   │   │   │   ├── import-false-initial.dat
-│   │   │   │   ├── import-false-initial.json
-│   │   │   │   ├── import-gap-initial.dat
-│   │   │   │   ├── import-gap-initial.json
-│   │   │   │   ├── import-true-initial.dat
-│   │   │   │   ├── import-true-initial.json
-│   │   │   │   ├── platform.txt
-│   │   │   │   ├── readme-history.json
-│   │   │   │   ├── releases.json
-│   │   │   │   ├── sphere-history.json
-│   │   │   │   ├── stdlib.txt
-│   │   │   │   ├── true-evolved.dat
-│   │   │   │   ├── true-evolved.json
-│   │   │   │   ├── true-initial.dat
-│   │   │   │   └── true-initial.json
-│   │   │   ├── config.json
-│   │   │   ├── harness.cpp
-│   │   │   ├── instrumentation.patch
-│   │   │   ├── README.md
-│   │   │   ├── SHA256SUMS
-│   │   │   └── source.tar.gz
-│   │   ├── delaunay-periodic-realization.md
-│   │   └── README.md
-│   ├── dev/
-│   │   ├── DEVELOPING.md
-│   │   ├── python.md
-│   │   ├── rust.md
-│   │   ├── testing.md
-│   │   └── tooling-alignment.md
-│   ├── ANALYZING.md
-│   ├── BENCHMARKING.md
-│   ├── code-organization.md
-│   ├── error-diagnostics.md
-│   ├── finite-volume-validation.md
-│   ├── foliation.md
-│   ├── metropolis.md
-│   ├── moves.md
-│   ├── README.md
-│   ├── RECOVERING_RELEASES.md
-│   ├── RELEASING.md
-│   ├── roadmap.md
-│   ├── RUNNING-ON-HPC.md
-│   ├── RUNNING.md
-│   ├── scientific-basis.md
-│   ├── testing.md
-│   └── VALIDATING.md
+│   ├── archives/
+│   │   └── changelog/
+│   │       ├── 0.0.md
+│   │       └── 0.1.md
+│   ├── assets/
+│   │   └── foliated-spacetime.svg
+│   ├── audits/
+│   │   ├── 2d-cdt_sphere/
+│   │   │   ├── checks/
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── test_topology.py
+│   │   │   │   └── topology.py
+│   │   │   ├── evidence/
+│   │   │   │   ├── build.sha256
+│   │   │   │   ├── census.json
+│   │   │   │   ├── compiler.txt
+│   │   │   │   ├── false-evolved.dat
+│   │   │   │   ├── false-evolved.json
+│   │   │   │   ├── false-initial.dat
+│   │   │   │   ├── false-initial.json
+│   │   │   │   ├── gap-input.dat
+│   │   │   │   ├── history.json
+│   │   │   │   ├── import-false-initial.dat
+│   │   │   │   ├── import-false-initial.json
+│   │   │   │   ├── import-gap-initial.dat
+│   │   │   │   ├── import-gap-initial.json
+│   │   │   │   ├── import-true-initial.dat
+│   │   │   │   ├── import-true-initial.json
+│   │   │   │   ├── platform.txt
+│   │   │   │   ├── readme-history.json
+│   │   │   │   ├── releases.json
+│   │   │   │   ├── sphere-history.json
+│   │   │   │   ├── stdlib.txt
+│   │   │   │   ├── true-evolved.dat
+│   │   │   │   ├── true-evolved.json
+│   │   │   │   ├── true-initial.dat
+│   │   │   │   └── true-initial.json
+│   │   │   ├── README.md
+│   │   │   ├── SHA256SUMS
+│   │   │   ├── config.json
+│   │   │   ├── harness.cpp
+│   │   │   ├── instrumentation.patch
+│   │   │   └── source.tar.gz
+│   │   ├── README.md
+│   │   └── delaunay-periodic-realization.md
+│   ├── dev/
+│   │   ├── DEVELOPING.md
+│   │   ├── python.md
+│   │   ├── rust.md
+│   │   ├── testing.md
+│   │   └── tooling-alignment.md
+│   ├── performance/
+│   │   ├── runs/
+│   │   │   ├── runs/
+│   │   │   │   └── dfe86b85ef8d0b029372c5f0bf81581109d3e06bfd5856b830eab9d176aa6121/
+│   │   │   │       ├── evidence.json
+│   │   │   │       ├── report.md
+│   │   │   │       └── run.json
+│   │   │   ├── README.md
+│   │   │   ├── index.json
+│   │   │   └── latest.json
+│   │   └── current.md
+│   ├── ANALYZING.md
+│   ├── BENCHMARKING.md
+│   ├── README.md
+│   ├── RECOVERING_RELEASES.md
+│   ├── RELEASING.md
+│   ├── RUNNING-ON-HPC.md
+│   ├── RUNNING.md
+│   ├── VALIDATING.md
+│   ├── code-organization.md
+│   ├── error-diagnostics.md
+│   ├── finite-volume-validation.md
+│   ├── foliation.md
+│   ├── metropolis.md
+│   ├── moves.md
+│   ├── roadmap.md
+│   ├── scientific-basis.md
+│   └── testing.md
 ├── examples/
-│   ├── scripts/
-│   │   ├── basic_simulation.sh
-│   │   ├── parameter_sweep.sh
-│   │   ├── performance_test.sh
-│   │   └── README.md
-│   ├── basic_cdt.rs
-│   ├── find_good_seeds.rs
-│   ├── observables.rs
-│   ├── output_and_checkpoint.rs
-│   └── validation_diagnostics.rs
+│   ├── scripts/
+│   │   ├── README.md
+│   │   ├── basic_simulation.sh
+│   │   ├── parameter_sweep.sh
+│   │   └── performance_test.sh
+│   ├── basic_cdt.rs
+│   ├── find_good_seeds.rs
+│   ├── observables.rs
+│   ├── output_and_checkpoint.rs
+│   └── validation_diagnostics.rs
 ├── notebooks/
-│   ├── 00_quickstart.ipynb
-│   ├── 01_spacetime_visualization.ipynb
-│   └── 02_analysis_caches.ipynb
+│   ├── 00_quickstart.ipynb
+│   ├── 01_spacetime_visualization.ipynb
+│   └── 02_analysis_caches.ipynb
 ├── proptest-regressions/
-│   └── cdt/
-│       └── triangulation/
-│           └── state.txt
+│   └── cdt/
+│       └── triangulation/
+│           └── state.txt
 ├── src/
-│   ├── bin/
-│   │   └── cdt-validation.rs
-│   ├── cdt/
-│   │   ├── metropolis/
-│   │   │   ├── intrinsic/
-│   │   │   │   └── tests.rs
-│   │   │   ├── adapter.rs
-│   │   │   ├── checkpoint.rs
-│   │   │   ├── helpers.rs
-│   │   │   ├── intrinsic.rs
-│   │   │   ├── runner.rs
-│   │   │   └── telemetry.rs
-│   │   ├── triangulation/
-│   │   │   ├── builders.rs
-│   │   │   ├── foliation.rs
-│   │   │   ├── moves.rs
-│   │   │   ├── state.rs
-│   │   │   └── validation.rs
-│   │   ├── validation/
-│   │   │   └── bundle.rs
-│   │   ├── action.rs
-│   │   ├── analysis.rs
-│   │   ├── ergodic_moves.rs
-│   │   ├── foliation.rs
-│   │   ├── observables.rs
-│   │   ├── proposal_policy.rs
-│   │   ├── results.rs
-│   │   ├── validation.rs
-│   │   └── volume_fixing.rs
-│   ├── geometry/
-│   │   ├── backends/
-│   │   │   ├── delaunay.rs
-│   │   │   └── mock.rs
-│   │   ├── coordinates.rs
-│   │   ├── generators.rs
-│   │   ├── operations.rs
-│   │   └── traits.rs
-│   ├── config.rs
-│   ├── errors/
-│   │   └── diagnostics.rs
-│   ├── errors.rs
-│   ├── lib.rs
-│   ├── main.rs
-│   └── util.rs
+│   ├── bin/
+│   │   └── cdt-validation.rs
+│   ├── cdt/
+│   │   ├── metropolis/
+│   │   │   ├── intrinsic/
+│   │   │   │   └── tests.rs
+│   │   │   ├── adapter.rs
+│   │   │   ├── checkpoint.rs
+│   │   │   ├── helpers.rs
+│   │   │   ├── intrinsic.rs
+│   │   │   ├── runner.rs
+│   │   │   └── telemetry.rs
+│   │   ├── triangulation/
+│   │   │   ├── builders.rs
+│   │   │   ├── foliation.rs
+│   │   │   ├── moves.rs
+│   │   │   ├── state.rs
+│   │   │   └── validation.rs
+│   │   ├── validation/
+│   │   │   └── bundle.rs
+│   │   ├── action.rs
+│   │   ├── analysis.rs
+│   │   ├── ergodic_moves.rs
+│   │   ├── foliation.rs
+│   │   ├── observables.rs
+│   │   ├── proposal_policy.rs
+│   │   ├── results.rs
+│   │   ├── validation.rs
+│   │   └── volume_fixing.rs
+│   ├── errors/
+│   │   └── diagnostics.rs
+│   ├── geometry/
+│   │   ├── backends/
+│   │   │   ├── delaunay.rs
+│   │   │   └── mock.rs
+│   │   ├── coordinates.rs
+│   │   ├── generators.rs
+│   │   ├── operations.rs
+│   │   └── traits.rs
+│   ├── config.rs
+│   ├── errors.rs
+│   ├── lib.rs
+│   ├── main.rs
+│   └── util.rs
 ├── tests/
-│   ├── common/
-│   │   └── proptest_config.rs
-│   ├── semgrep/
-│   │   ├── .github/
-│   │   │   └── workflows/
-│   │   │       └── action_policy.yml
-│   │   ├── docs/
-│   │   │   ├── cli_vertices.sh
-│   │   │   └── command_order.sh
-│   │   ├── doctests/
-│   │   │   ├── assert_matches.txt
-│   │   │   └── unwrap_expect.txt
-│   │   ├── notebooks/
-│   │   │   ├── clean.ipynb
-│   │   │   └── dirty.ipynb
-│   │   ├── scripts/
-│   │   │   └── tests/
-│   │   │       └── python_exceptions.py
-│   │   ├── tooling/
-│   │   │   └── package.sh
-│   │   └── src/
-│   │       └── project_rules/
-│   │           ├── algebraic_float.rs
-│   │           ├── bench_example_usage.rs
-│   │           └── rust_style.rs
-│   ├── tooling/
-│   │   ├── __init__.py
-│   │   ├── test_release_benchmarks.py
-│   │   ├── test_release_evidence.py
-│   │   ├── test_shared_adoption.py
-│   │   └── test_shared_tooling.py
-│   ├── finite_volume/
-│   │   └── validation.rs
-│   ├── packaged-validation/
-│   │   └── smoke.rs
-│   ├── cli.rs
-│   ├── error_diagnostics.rs
-│   ├── integration_tests.rs
-│   ├── large_scale_debug.rs
-│   ├── physics_integration.rs
-│   ├── proposal_policy.rs
-│   ├── proptest_config.rs
-│   ├── proptest_foliation.rs
-│   ├── proptest_metropolis.proptest-regressions
-│   ├── proptest_metropolis.rs
-│   ├── regressions.rs
-│   ├── trait_bound_ergonomics.rs
-│   └── validation_analysis.rs
+│   ├── common/
+│   │   └── proptest_config.rs
+│   ├── finite_volume/
+│   │   └── validation.rs
+│   ├── packaged-validation/
+│   │   └── smoke.rs
+│   ├── semgrep/
+│   │   ├── .github/
+│   │   │   └── workflows/
+│   │   │       └── action_policy.yml
+│   │   ├── docs/
+│   │   │   ├── cli_vertices.sh
+│   │   │   └── command_order.sh
+│   │   ├── doctests/
+│   │   │   ├── assert_matches.txt
+│   │   │   └── unwrap_expect.txt
+│   │   ├── notebooks/
+│   │   │   ├── clean.ipynb
+│   │   │   └── dirty.ipynb
+│   │   ├── scripts/
+│   │   │   └── tests/
+│   │   │       └── python_exceptions.py
+│   │   ├── src/
+│   │   │   └── project_rules/
+│   │   │       ├── algebraic_float.rs
+│   │   │       ├── bench_example_usage.rs
+│   │   │       └── rust_style.rs
+│   │   └── tooling/
+│   │       └── package.sh
+│   ├── tooling/
+│   │   ├── __init__.py
+│   │   ├── test_release_benchmarks.py
+│   │   ├── test_release_evidence.py
+│   │   ├── test_shared_adoption.py
+│   │   └── test_shared_tooling.py
+│   ├── cli.rs
+│   ├── error_diagnostics.rs
+│   ├── integration_tests.rs
+│   ├── large_scale_debug.rs
+│   ├── physics_integration.rs
+│   ├── proposal_policy.rs
+│   ├── proptest_config.rs
+│   ├── proptest_foliation.rs
+│   ├── proptest_metropolis.proptest-regressions
+│   ├── proptest_metropolis.rs
+│   ├── regressions.rs
+│   ├── trait_bound_ergonomics.rs
+│   └── validation_analysis.rs
 ├── tooling/
-│   ├── benchmark.toml
-│   ├── command-timing.toml
-│   ├── draft-receipt.toml
-│   ├── examples.toml
-│   ├── performance-interpretation.md
-│   ├── performance-readme.example.toml
-│   ├── performance-release.toml
-│   ├── performance-report.toml
-│   ├── release-assets.toml
-│   ├── release-evidence.toml
-│   ├── selected-actions.json
-│   ├── series-readme.toml
-│   ├── series-report.toml
-│   ├── verify_registry_candidate.py
-│   └── README.md
+│   ├── README.md
+│   ├── benchmark.toml
+│   ├── command-timing.toml
+│   ├── draft-receipt.toml
+│   ├── examples.toml
+│   ├── performance-interpretation.md
+│   ├── performance-readme.example.toml
+│   ├── performance-release.toml
+│   ├── performance-report.toml
+│   ├── release-assets.toml
+│   ├── release-evidence.toml
+│   ├── selected-actions.json
+│   ├── series-readme.toml
+│   ├── series-report.toml
+│   └── verify_registry_candidate.py
 ├── .bencher.toml
 ├── .codecov.yml
 ├── .coderabbit.yml
-├── .gitleaks.toml
 ├── .gitignore
+├── .gitleaks.toml
 ├── .python-version
 ├── .taplo.toml
 ├── .yamllint
 ├── AGENTS.md
-├── Cargo.lock
-├── Cargo.toml
 ├── CHANGELOG.md
 ├── CITATION.cff
-├── clippy.toml
 ├── CODE_OF_CONDUCT.md
 ├── CONTRIBUTING.md
+├── Cargo.lock
+├── Cargo.toml
+├── LICENSE
+├── README.md
+├── REFERENCES.md
+├── SECURITY.md
+├── clippy.toml
 ├── dependency-sources.toml
 ├── dprint.json
 ├── justfile
-├── LICENSE
 ├── pyproject.toml
-├── README.md
-├── REFERENCES.md
 ├── rumdl.toml
 ├── rust-toolchain.toml
 ├── rustfmt.toml
-├── SECURITY.md
 ├── semgrep.yaml
 ├── ty.toml
 ├── typos.toml
@@ -313,7 +322,7 @@ enforce this boundary against new CDT-local generic acceptance draws or manual a
 
 ## Repository Areas
 
-- `src/` — core Rust library modules and the `cdt` binary entry point. The detailed source file map is below.
+- `src/` — the Rust library, the [`cdt` simulation CLI](../src/main.rs), and the [`cdt-validation` chain runner](../src/bin/cdt-validation.rs).
 - `examples/` — runnable public API examples and shell workflows for simulation, observables, output, checkpoints, parameter sweeps, and performance checks.
 - `notebooks/` — notebook front ends and analysis consumers for CLI-generated artifacts such as trace CSV and JSON summary files. Notebook code may run the
   binary for tutorials, but simulation logic stays in Rust.
@@ -322,6 +331,7 @@ enforce this boundary against new CDT-local generic acceptance draws or manual a
   property-test configuration under `tests/common/` and Python consumer contracts under `tests/tooling/`.
 - `benches/` — Criterion timing suites, allocation assertions, and the opt-in Rust finite-volume scientific benchmark in `finite_volume/`.
 - `docs/` — user guides, architecture notes, development rules, and release/testing/performance documentation.
+  The [performance report](performance/current.md) links the measured workloads and their provenance.
   [The documentation index](README.md) maps their owners; [documentation policy](dev/DEVELOPING.md#documentation-and-command-policy) defines guide naming.
 - `tooling/` — benchmark measurement, example validation, report and README publication contracts, signed release evidence and draft asset policies.
   `verify_registry_candidate.py` binds CDT's registry dispatch to the published-event receipt and original four assets using the shared RRT verifiers.
@@ -485,7 +495,8 @@ estimator identities, original units, sample/split counts, block-selection polic
 measurements, fixed/bare production fixtures, checkpoint continuation, transport failures, and synthetic dependence/convergence controls.
 The [finite-volume writeup](finite-volume-validation.md) explains the development run, both independent confirmations, and the exact reference distributions.
 `benches/finite_volume/final-confirmation-report.json` records the final confirmation under the four-torus rule.
-`moment_controls.rs` scores synthetic cohorts from the exact law. The writeup identifies the [archived evidence](finite-volume-validation.md#retained-evidence).
+`moment_controls.rs` scores synthetic cohorts from the exact law. To collect and score your own chains, follow the
+[reproduction instructions](finite-volume-validation.md#reproducing-the-results).
 The build script in `benches/finite_volume/` captures Cargo's compiler and enumerates Rust inputs for the benchmark's source digest.
 `src/lib.rs` wires the bounded finite-volume tests into the library test target. The standalone Cargo benchmark owns full acquisition and scoring.
 [Chain analysis](ANALYZING.md) covers the embedded analysis API.

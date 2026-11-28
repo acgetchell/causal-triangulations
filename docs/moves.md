@@ -64,8 +64,9 @@ Owns a `MoveStatistics` instance and a serializable seeded RNG stream. Public AP
 Accepted moves mutate the triangulation through narrow CDT-owned edit operations. Given a validated pre-state, finalization applies the local foliation
 delta, refreshes touched vertex degrees and new-face classifications, and updates profile totals and caches. It combines those local checks with the
 backend transaction's embedding evidence; it does not rebuild or globally rescan every slice after each move. Debug finalization rescans CDT-owned invariants
-using that embedding evidence. Configured validation cadence, explicit validation, and final result construction also request whole-embedding validation;
-see the unresolved [periodic realization discrepancy](audits/delaunay-periodic-realization.md). Unfoliated geometry experiments retain a separate
+using that embedding evidence. Configured validation cadence, explicit validation, and final result construction also request whole-embedding validation.
+The [periodic realization audit](audits/delaunay-periodic-realization.md#published-correction) documents the rounding defect fixed in Delaunay 0.8.4.
+Unfoliated geometry experiments retain a separate
 geometry/topology-only finalization contract and do not claim CDT causal validity. The raw mutable backend is not exposed as part of the CDT API.
 
 ## Architecture
@@ -74,7 +75,7 @@ Move validation follows a two-layer design:
 
 - **`delaunay` crate** — pure geometric operations (`flip_k2`, `flip_k1_insert`, `flip_k1_remove`) with no physics constraints
 - **Geometry backend interface layer (`src/geometry/`)** — wraps upstream Delaunay operations behind crate-owned traits, handles conversion, validation, and
-  error translation between the upstream library and our internal geometry types
+  error translation between the upstream library and CDT's internal geometry types
 - **CDT domain layer (`src/cdt/`)** — chooses candidate sites, checks causality and time-slice integrity, and resynchronizes foliation metadata after accepted
   moves
 
@@ -165,5 +166,5 @@ and opt-in; these higher-dimensional references do not validate this crate's sam
 
 ## Planned Work
 
-- [ ] Evaluate move-family weighting by available application sites to improve proposal efficiency while preserving the documented Hastings correction
-- [ ] Broaden per-kernel toroidal move-site tests around periodic boundary simplices
+The [family-policy interface](metropolis.md#injected-family-policies) exposes the number of offered sites to embedded policies. The performance of
+weighting families by that count remains an empirical question.

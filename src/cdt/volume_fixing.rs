@@ -92,6 +92,8 @@ impl From<VolumeFixing> for VolumeFixingWire {
 
 impl VolumeFixing {
     /// Parses a positive even triangle target and a finite nonnegative strength.
+    /// The resulting [bias](Self::action) uses the total triangle count in the
+    /// [quadratic volume-fixing term of Brunekreef et al.](https://arxiv.org/html/2310.16744v1#S2.E30).
     ///
     /// # Errors
     /// Returns a typed parameter error, including unsafe arithmetic ranges.
@@ -120,13 +122,17 @@ impl VolumeFixing {
     }
 
     /// Evaluates the bias at a total triangle count.
+    ///
+    /// For volume `N2`, this is `strength * (N2 - target)^2`, the volume-fixing action in
+    /// [Brunekreef et al., Eq. (30)](https://arxiv.org/html/2310.16744v1#S2.E30).
     #[must_use]
     pub fn action(self, triangles: usize) -> f64 {
         let distance = triangles.abs_diff(self.target.get() as usize) as u128;
         self.scaled_count(distance * distance)
     }
 
-    /// Computes the quadratic difference from integer counts and rounds once.
+    /// Computes the change in quadratic bias from `before` to `before + change`.
+    /// It rounds the polynomial difference once. Subtracting two separately rounded [`Self::action`] values can give a different result.
     pub(crate) fn delta(self, before: usize, change: i32) -> f64 {
         let distance = i128::try_from(before).expect("supported usize fits i128")
             - i128::from(self.target.get());

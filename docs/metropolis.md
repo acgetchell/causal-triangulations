@@ -260,8 +260,9 @@ The intrinsic kernel validates topology through Delaunay's triangle gluings and 
 The fixing target must allow at least six triangles per slice. Use `CdtTarget::intrinsic_log_prob` for a typed diagnostic if the target is too small or
 roundoff in the absolute log weights could exceed one part per million of a one-vertex change in the log marking factor.
 The chain reports these conditions as target errors.
-The file-output runner and checkpoint schema store embedded meshes. The finite-volume benchmark runs the intrinsic path and records its
-cadence-aligned profiles. See the [transfer-matrix comparison and acquisition protocol](finite-volume-validation.md).
+The `cdt` simulation CLI and its checkpoints use embedded meshes. The [`cdt-validation` runner](VALIDATING.md#run-one-chain) writes raw intrinsic-chain
+measurements and transition outcomes. The [finite-volume benchmark](finite-volume-validation.md#reproducing-the-results) collects and scores intrinsic
+profiles against the transfer matrix.
 
 ## Ordinary Rejections
 

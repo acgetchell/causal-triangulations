@@ -115,6 +115,11 @@ impl Target<CdtTriangulation2D> for CdtTarget {
 impl CdtTarget {
     /// Computes the marked intrinsic log weight, including any total-volume bias.
     ///
+    /// Each slice has a computational origin, so its length contributes a divisor to the weight.
+    /// At fixed volume the resulting profile law uses Ambjørn and Loll’s marked-entrance strip counts
+    /// from [Eq. (17)](https://arxiv.org/pdf/hep-th/9805108#page=6).
+    /// [Eq. (26)](https://arxiv.org/pdf/hep-th/9805108#page=7) gives the additional factor for marking the exit loop.
+    ///
     /// # Errors
     ///
     /// Returns [`IntrinsicCdtError::VolumeFixing`] if the fixing target is below
@@ -534,6 +539,8 @@ impl CdtProposalPlan {
     }
 
     /// Returns the log proposal ratio for the realized transition.
+    /// [Hastings' correction](https://doi.org/10.1093/biomet/57.1.97) uses the reverse
+    /// endpoint probability divided by the forward endpoint probability.
     ///
     /// # Examples
     ///
@@ -1418,6 +1425,8 @@ fn embedded_transition_probability(
 }
 
 /// Marginalizes actual embedded atoms, including both flip names.
+/// The resulting endpoint masses supply the reverse and forward proposal probabilities in
+/// [Hastings' acceptance rule](https://doi.org/10.1093/biomet/57.1.97).
 fn score_embedded_transition(
     moves: &mut ErgodicsSystem,
     family: MoveType,

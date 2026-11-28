@@ -194,6 +194,8 @@ pub(crate) enum ProposalLocality {
 
 impl ProposalLocality {
     /// Maps a site point to the upstream two-dimensional Hilbert curve.
+    /// After chart normalization, `delaunay` computes
+    /// [Skilling's Hilbert index](https://doi.org/10.1063/1.1751381) at 16 bits per axis.
     pub(crate) fn index(&self, mut point: [f64; 2]) -> Option<u128> {
         for (axis, value) in point.iter_mut().enumerate() {
             *value = match self {

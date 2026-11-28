@@ -6,53 +6,14 @@ themes, and non-goals.
 
 ## v0.1.0 CDT Foundations
 
-The v0.1.0 foundation release centers on validated 1+1 CDT construction, including circular spatial slices with periodic time, volume-changing moves,
-nonuniform initial spatial-vertex profiles, upstream-backed MCMC sampler mechanics, trace/summary exports, resumable checkpoints, and CI-aligned validation
-tooling.
-
-The foundation release focused on construction, sampling, and basic outputs. Later milestones cover volume fixing, richer analysis workflows, automated λ
-scans, and higher-dimensional CDT.
-
-Completed foundation work:
-
-- [x] Trait-based geometry backend boundary around the `delaunay` crate.
-- [x] Validated open-boundary 1+1 strip constructors with spatial-interval slices, plus periodic-time constructors with circular S¹ spatial slices, including
-  explicit per-slice spatial-vertex profiles. The latter have full spacetime topology S¹(time) × S¹(space), a torus.
-- [x] Per-vertex foliation labels, adjacent-slice causality checks, topology validation, and strict Up/Down simplex classification.
-- [x] Real 2D local CDT move kernels over checked Delaunay edit operations, with rollback or rejection on invariant failures.
-- [x] Causality-filtering Delaunay construction path inspired by CDT++ ([#192](https://github.com/acgetchell/causal-triangulations/issues/192)), with repeated
-  removal of vertices incident to non-strict causal simplices until the strict violation count converges to zero.
-- [x] Upstream Level 1-4 embedded/non-overlapping validation for evolved states
-  ([#195](https://github.com/acgetchell/causal-triangulations/issues/195)), separated from optional Level 5 Delaunay validation and mandatory strict causal
-  profiles ([#196](https://github.com/acgetchell/causal-triangulations/issues/196)).
-- [x] Planned-proposal Metropolis execution through `markov-chain-monte-carlo`, including proposal-site weighting and resumable chunked sweeps.
-- [x] CLI support, trace/summary exports, checkpoints, and core observables for downstream analysis.
-- [x] Repository validation loop covering Rust, Python support scripts, Semgrep rules, documentation, notebooks, examples, and benchmarks.
-- [x] Release-readiness work for Rust 1.96.0, public doctest fallibility, CI/security alignment, and the first DOI-backed foundation release.
+The foundation release introduced foliated 1+1 strips and periodic tori, local moves, Metropolis sampling, checkpoints, and trace export.
+The [0.1.x changelog](archives/changelog/0.1.md) records the delivered features and tooling.
 
 ## v0.1.1 Maturity And API Polish
 
-The v0.1.1 patch release completes the internally validated 1+1 CDT foundation on Delaunay 0.8.1 and Rust 1.98. Its release evidence covers open and toroidal
-construction, nonuniform and minimum legal slice profiles, topology and foliation invariants, periodic seams, reversible local moves, failure-atomic rollback,
-full action-delta reconstruction, independent Metropolis-Hastings family/site accounting, deterministic checkpoint continuation, finite diagnostics, and
-release-performance provenance.
-
-This evidence covers structural invariants and transition bookkeeping. The subsequent reverse-support counterexample in
-[#316](https://github.com/acgetchell/causal-triangulations/issues/316) prevents a complete coordinate-state reversibility claim. Chain mixing, continuum
-behavior, fixed-volume physics, finite-size scaling, and agreement with the exact transfer-matrix ensemble were outside the v0.1.1 evidence.
-The v0.2.0 [four-condition assessment](finite-volume-validation.md#results) supplies the subsequent finite-volume comparison.
-
-Completed maturity work includes:
-
-- [x] Delaunay 0.8.1 topology-aware Level 1–4 reconstruction for evolved and restored non-Delaunay states, while fresh initializers retain Level 1–5
-  evidence.
-- [x] Proposal-family and offered-site probability accounting for uniform, unequal fixed, and state-dependent policies, including distinct
-  `Move22`/`EdgeFlip` components. This release checked offered-site counts without verifying that a return atom reproduced the source.
-- [x] Per-kernel spatial- and temporal-seam tests, exact `(1,3)`/`(3,1)` inverse evidence, minimum-slice guards, and seeded mixed-move invariant checks.
-- [x] Full action recomputation across every successful move family, ordinary and extreme finite couplings, and the documented edge-to-triangle cosmological
-  convention boundary.
-- [x] Exact checkpoint restoration and deterministic continuation of triangulation state, RNG streams, counters, proposal telemetry, measurements, and traces.
-- [x] Fixed-triangle generator inputs, manual foliation assignment, typed release tooling, tutorial examples, and retained benchmark provenance.
+The patch release added checks for toroidal seams, action deltas, rollback, and checkpoint continuation. It checked family and site probabilities,
+assuming that the named inverse could reach the original embedded state. The [#316 counterexample](scientific-basis.md#move-and-sampler-contract)
+showed where that assumption failed. The [testing overview](testing.md#current-coverage) describes the regression and the corrected proposal accounting.
 
 <!-- Preserve the earlier release-plan deep link. -->
 <!-- rumdl-disable-next-line MD033 -->
@@ -64,9 +25,8 @@ The implementation provides optional volume control, spatial-loop measurements, 
 [#316 changes](https://github.com/acgetchell/causal-triangulations/issues/316) use actual endpoint probabilities for the embedded runner and integrate
 the periodic intrinsic sampler through Delaunay 0.8.5. The [#258 audit](audits/2d-cdt_sphere/README.md) defines the scope of the external reference.
 
-The [v0.2.0 release tracker](https://github.com/acgetchell/causal-triangulations/issues/335) owns readiness, including #316 review and integration,
-the [exact-ensemble evidence from #238](#v020-exact-11-ensemble-validation), the required #165/#166 benchmark evidence, the
-[#276 external validation bundle](https://github.com/acgetchell/causal-triangulations/issues/276), and native package and provenance checks.
+The [v0.2.0 release tracker](https://github.com/acgetchell/causal-triangulations/issues/335) tracks review of the finite-volume evidence, the #165/#166
+diagnostics and the [external validation bundle](VALIDATING.md), along with native package checks, provenance, and publication.
 
 <!-- Preserve the earlier exact-validation release-plan deep link. -->
 <!-- rumdl-disable-next-line MD033 -->
@@ -77,34 +37,10 @@ the [exact-ensemble evidence from #238](#v020-exact-11-ensemble-validation), the
 The final independent production run passed the fixed-volume transfer-matrix comparison on all four tori.
 The [scientific report](finite-volume-validation.md#results) records both independent confirmations and their protocols.
 
-Topology terminology is part of the scientific contract:
-
-- **Spatial topology:** each one-dimensional spatial slice is S¹.
-- **Temporal boundary condition:** time may be open or periodic; the primary benchmark uses periodic time.
-- **Full spacetime topology with periodic time:** S¹(time) × S¹(space), a torus.
-
-Use “1+1 CDT with circular spatial topology (S¹)” for the model. Do not call it “spherical 1+1 CDT”: that wording can confuse the topology of a
-spatial slice with the topology of the complete spacetime.
-
-The [v0.2.0 release issue #335](https://github.com/acgetchell/causal-triangulations/issues/335) owns validation of the exact transfer-matrix evidence
-and the decision to tag. The benchmark uses spatial-loop measurements and artifacts
-([#237](https://github.com/acgetchell/causal-triangulations/issues/237)), soft volume fixing
-([#142](https://github.com/acgetchell/causal-triangulations/issues/142)), autocorrelation analysis
-([#165](https://github.com/acgetchell/causal-triangulations/issues/165)), and ESS/R-hat diagnostics
-([#166](https://github.com/acgetchell/causal-triangulations/issues/166)). Coupling-sensitive grand-canonical validation
-([#143](https://github.com/acgetchell/causal-triangulations/issues/143)) and public topology/boundary API separation
-([#236](https://github.com/acgetchell/causal-triangulations/issues/236)) are v0.2.1 follow-ups.
-
-The periodic validation chain uses the intrinsic triangle-gluing representation from [Delaunay #667][delaunay-gluings] and the
-transition probabilities from [#316](https://github.com/acgetchell/causal-triangulations/issues/316). The
-[intrinsic target](scientific-basis.md#intrinsic-periodic-cdt-measure) accounts for profile and marking weights.
-The [implementation issue #238](https://github.com/acgetchell/causal-triangulations/issues/238) delivers the preflight, exact oracle, benchmark
-acquisitions, replay, and report. Its implementation PR can close it on merge after the required checks and review.
-
-[delaunay-gluings]: https://github.com/acgetchell/delaunay/issues/667
-
-The intrinsic kernel is callable via the Rust delayed sampler. The current CLI, checkpoints, and validation-chain export operate on embedded runs.
-The [#276 bundle](https://github.com/acgetchell/causal-triangulations/issues/276) owns reproducible external invocation and artifacts.
+The benchmark has circular S¹ spatial slices and periodic time, giving a torus. The [intrinsic target](scientific-basis.md#intrinsic-periodic-cdt-measure)
+divides each state’s Boltzmann weight by the product of its spatial loop lengths to account for the marked origins. The benchmark and external runner landed in
+[PR #340](https://github.com/acgetchell/causal-triangulations/pull/340) and [PR #341](https://github.com/acgetchell/causal-triangulations/pull/341).
+Use [`cdt-validation`](VALIDATING.md#run-one-chain) to collect intrinsic chains. The [`cdt` CLI](RUNNING.md) and its checkpoints use the embedded sampler.
 
 ### Validation hierarchy
 
@@ -123,53 +59,19 @@ The project distinguishes four different claims:
 
 ### Primary exact benchmark
 
-The strongest practical benchmark is the finite-lattice spatial-loop-length distribution derived from the exact one-step transfer matrix. In the convention
-with one marked entrance loop, Ambjørn and Loll give
+The [exact reference distribution](finite-volume-validation.md#exact-reference-distribution) gives the marked-strip weights and the finite-volume
+normalizer for each torus. It predicts the distribution of labeled loop-length profiles conditional on total triangle count.
 
-```text
-M[l, l'](g) = g^(l + l') binomial(l + l' - 1, l - 1),  g = exp(-lambda_triangle).
-```
-
-The primary source is J. Ambjørn and R. Loll, “Non-perturbative Lorentzian quantum gravity, causality and topology change,” Nuclear Physics B 536 (1998),
-[doi:10.1016/S0550-3213(98)00692-0](https://doi.org/10.1016/S0550-3213(98)00692-0). The validation oracle must document and independently test the exact
-rooting, marking, labeling, and symmetry-factor mapping used by this crate before comparing probabilities.
-
-For periodic time with `T` slices, the finite transfer-matrix partition function is `Z_T(g) = Tr(M(g)^T)`. At fixed triangle count `N2`, the exact probability
-of a periodic spatial-volume profile `l = (l_0, ..., l_(T-1))` is proportional to
-
-```text
-indicator(2 sum_t l_t = N2) product_t M[l_t, l_(t+1)],  l_T = l_0,
-```
-
-restricted to the implementation's admissible minimum loop length. Here `l_t` is the number of spatial links in the S¹ slice and is the one-dimensional
-spatial volume. It is not the existing slab-triangle profile `N2(t)`, which counts two-dimensional simplices between adjacent slices.
-
-This exact finite-state distribution is preferable to a continuum-limit curve as the primary release gate: it is directly measurable, exercises the full
-statistical ensemble, can be enumerated at several lattice sizes, and does not require extrapolating away finite-size effects. Secondary cross-checks should
-include the exact critical vertex-order distribution `p(j) = (j - 3) / 2^(j - 2)` for `j >= 4` from J. Ambjørn, K. N. Anagnostopoulos, and R. Loll,
-“New perspective on matter coupling in 2D quantum gravity,” Physical Review D 60 (1999),
-[doi:10.1103/PhysRevD.60.104035](https://doi.org/10.1103/PhysRevD.60.104035), after verifying that the observable and ensemble conventions match.
+A possible independent cross-check is the critical vertex-order law `p(j) = (j - 3) / 2^(j - 2)` for `j >= 4`, once the observable and ensemble
+conventions are matched. See [Ambjørn, Anagnostopoulos, and Loll (1999)](https://doi.org/10.1103/PhysRevD.60.104035).
 Grand-canonical volume probabilities derived from the same transfer matrix provide a coupling-sensitive secondary benchmark.
 That comparison is tracked by [#143](https://github.com/acgetchell/causal-triangulations/issues/143) for v0.2.1 because the fixed-volume primary distribution
 cannot test an action contribution that is constant within each fixed-`N2` sector.
 
 ### Simulation and measurement contract
 
-The [Rust benchmark](finite-volume-validation.md#sampling-protocol) implements the following measurement contract:
-
-- periodic time, circular S¹ spatial slices, MCMC temperature 1, and the conventional reversible move policy;
-- fixed-volume conditions at `T = 4` with `N2 = 32, 40, 48` and at `T = 8` with `N2 = 64`, subject to a preflight ergodicity/reachability check for the
-  implementation's minimum slice length;
-- at least eight independent seeded chains per condition, including both flat and strongly nonuniform initial spatial profiles;
-- a declared burn-in rule and state-independent measurement cadence;
-- an opt-in soft volume-fixing action where needed for efficient sampling, with samples conditioned offline on the target `N2`; the fixing term and the
-  conditioning rule must be reported because volume fixing changes the marginal ensemble;
-- an explicit limitation stating that this fixed-volume gate does not validate the cosmological-coupling normalization, which is tested at multiple
-  supercritical couplings by [#143](https://github.com/acgetchell/causal-triangulations/issues/143) in v0.2.1; and
-- machine-readable configuration, seed, starting profile, measurement, diagnostic, exact-oracle, and comparison artifacts.
-
-Measurement infrastructure must export the per-slice spatial loop lengths `l_t` at the measurement cadence, not infer them from slab-triangle counts. Exact
-enumeration and synthetic draws from the oracle must test the comparison harness independently of the CDT sampler.
+The [sampling protocol](finite-volume-validation.md#sampling-protocol) describes the four tori, flat and peaked starts, burn-in, cadence, conditioning,
+and reachability check. The [reproduction guide](finite-volume-validation.md#reproducing-the-results) shows how to collect 32 chains and score them.
 
 <!-- rumdl-disable-next-line MD033 -->
 <a id="v020-release-criteria"></a>
@@ -180,26 +82,10 @@ enumeration and synthetic draws from the oracle must test the comparison harness
 
 ### v0.2.0 analytic acceptance criteria
 
-The conventional sampler is declared analytically validated only when all of the following hold for the predeclared benchmark matrix:
-
-- every chain passes structural validation and the combined chains satisfy split rank-normalized `R-hat <= 1.01` for the tested scalar summaries;
-- uncertainty and goodness-of-fit calculations account for autocorrelation through integrated autocorrelation time or effective sample size, and a condition
-  is reported as inconclusive rather than passing when effective information is insufficient;
-- the 95% upper confidence bound on total-variation distance from the exact fixed-volume profile distribution is at most `0.05`;
-- calibrated multinomial or likelihood-ratio goodness-of-fit tests do not reject the exact distribution at familywise `alpha = 0.05`, with multiple conditions
-  corrected by the [Holm procedure](../REFERENCES.md#multiple-testing);
-- spatial-volume means agree with the exact values within 1%, and nonzero variances and covariances agree within 5%, with simultaneous confidence intervals
-  containing the exact values;
-- a deliberately biased synthetic sampler is rejected by the same harness, while exact synthetic draws pass at the calibrated rate; and
-- a clean rerun from the recorded commands and seeds regenerates the validation report and hashes or versions every input artifact.
-
-Because the primary oracle is exact at the same finite `T`, `N2`, and minimum loop length as the simulation, unexplained disagreement is not a generic
-finite-size or discretization effect. Such effects are expected only when comparing to continuum-limit or large-volume asymptotics and must be reported
-separately.
-
-Passing structural tests, producing plausible plots, obtaining a high acceptance rate, or matching only one mean is not sufficient for analytic validation. The
-claim is that `causal-triangulations` samples the expected fixed-volume conditional 1+1 CDT ensemble at the declared finite conditions. The broader
-coupling-sensitive claim is a subsequent v0.2.1 gate.
+The [frozen decision rule](finite-volume-validation.md#frozen-rule-for-the-final-confirmation) specifies the diagnostic thresholds, calibrated distribution
+tests, and tolerances and simultaneous intervals for all 86 labeled moments. The [final results](finite-volume-validation.md#results) support agreement
+with the exact conditional profile law at the four tested sizes. Relative frequencies of triangulations sharing a profile, the marginal volume law, and
+continuum scaling require separate measurements.
 
 ### Architecture path
 
@@ -223,7 +109,7 @@ higher-dimensional rewrite. Preserve the existing CDT-to-geometry backend bounda
 
 ## v0.2.1 Follow-Up And Brunekreef Reference Validation
 
-The v0.2.1 milestone broadens the 1+1 evidence and prepares the higher-dimensional topology API after the exact fixed-volume gate passes:
+The v0.2.1 milestone builds on the completed fixed-volume comparison and prepares the higher-dimensional topology API:
 
 - [#143](https://github.com/acgetchell/causal-triangulations/issues/143) validates the cosmological-coupling convention against exact grand-canonical volume
   probabilities at multiple supercritical couplings.
@@ -233,8 +119,9 @@ The v0.2.1 milestone broadens the 1+1 evidence and prepares the higher-dimension
   [`JorenB/2d-cdt`](https://github.com/JorenB/2d-cdt) under the same periodic 1+1 topology: circular S¹ spatial slices and full spacetime topology
   S¹(time) × S¹(space).
 
-Issues #143 and #236 are blocked by [#238](https://github.com/acgetchell/causal-triangulations/issues/238). Both then block #240, making the Brunekreef
-comparison the v0.2.1 validation capstone. Issue #236 also blocks the first 2+1 topology foundation in #241.
+The [fixed-volume prerequisite #238](https://github.com/acgetchell/causal-triangulations/issues/238) is complete. The comparison in #240 still depends
+on #143, #236, the [reference compatibility protocol](https://github.com/acgetchell/causal-triangulations/issues/255), and a downstream workflow
+that runs both implementations. Issue #236 also precedes the first 2+1 topology work in #241.
 
 The [#258 audit](audits/2d-cdt_sphere/README.md) selects Outcome A: `2d-cdt`'s `sphere=true` option retains toroidal stored geometry and modifies observable
 graphs. The comparison uses `sphere=false`; neither compatibility with that option nor true spherical 1+1 support is included in this parity claim.
@@ -332,8 +219,8 @@ CDT observables should remain user-facing analysis APIs and should grow in locks
 
 Visualization should help inspect CDT structure without turning this crate into a plotting package:
 
-- Export mesh and graph data in common interchange formats for external visualization tools
-- Provide lightweight examples for rendering foliated triangulations, slice volumes, dual graphs, and sampled histories
+- The [embedded mesh export](RUNNING.md#final-mesh-interchange) and [spacetime notebook](../notebooks/01_spacetime_visualization.ipynb) already support
+  rendering a foliated strip. Extend interchange and examples to dual graphs and higher-dimensional meshes.
 - Add optional diagnostic outputs for move acceptance, topology preservation, volume evolution, and diffusion-return curves
 - Keep publication-quality plotting and broad downstream statistical analysis in companion tools unless needed for core CDT validation
 

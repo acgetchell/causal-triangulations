@@ -36,8 +36,7 @@ just update
 Review every resulting manifest, lockfile, and pin change before committing it.
 
 Python updates delegate to `deps update-python --all-projects --adopt-supplier tooling`. Both `just update` and `just update-python-dependencies`
-adopt a compatible published RRT release when its signed evidence proves it contains the current Git pin. Once on PyPI, they select newer compatible
-releases. Tooling, notebooks and Semgrep share the root Python 3.15 environment and lockfile.
+select compatible published releases of `research-repo-tools` (RRT). Tooling, notebooks and Semgrep share the root Python 3.15 environment and lockfile.
 RRT's Semgrep extra supplies the scanner range. The root lock selects the exact wheel, and the manifest applies RRT's published compatibility overrides.
 
 To adopt a newer published shared package and its Python baseline, preview `just shared-python-plan VERSION`, then apply the reviewed plan with
@@ -89,8 +88,8 @@ Examples:
 
 Direct tool invocation should only be used when a corresponding `just` command does not exist.
 
-Rust unit, integration, CLI, slow, example, and release test recipes run with `cargo nextest`. Documentation tests intentionally remain on `cargo test --doc`
-because nextest does not run rustdoc doctests.
+Rust unit, integration, CLI and slow-test recipes use `cargo nextest`. Doctests use `cargo test --doc`. Before collecting Criterion release-signal
+timings, `just benchmark-input-check` runs the integration and physics tests with `cargo test --locked --release`.
 
 ## Documentation And Command Policy
 
@@ -99,6 +98,9 @@ because nextest does not run rustdoc doctests.
   benchmark, CLI, and cluster procedures; link to them instead of copying full command lists.
 - REFERENCES owns bibliographic records, stable citation identifiers, and a topic-to-source index. `docs/scientific-basis.md` owns assumptions, conventions,
   method summaries, and evidence limits. Detailed foliation, move, and sampler contracts retain their own pages.
+- When a function implements or adapts a published method, link its Rustdoc directly to the paper, equation, or algorithm and include the work in REFERENCES.
+  Identify any convention specific to this crate and credit the dependency when it implements the method.
+  When checking for missing citations, inspect the formulas and estimator calls in the function bodies as well as the links already present.
 - Preserve Contents navigation, prerequisites before dependent methods, and meaningful deep links. Sort independent methods lexicographically within coherent
   groups; retain thematic reference ordering. Separate implemented behavior, validated evidence, planned capabilities, and implementation lineage.
 - Use uppercase verbs or verb phrases, preferably gerunds, for task guides with execution instructions. Use lowercase descriptive names for policy,
@@ -133,11 +135,12 @@ The hosted cargo-audit, CodeQL, Semgrep, Clippy, and zizmor workflows remain sep
 ## Local CodeRabbit Review
 
 `just review [base]` and `just review-uncommitted` delegate to the pinned shared CLI. Install and authenticate CodeRabbit separately; neither recipe installs
-it, enables paid credits, fetches Git refs, or retries failed reviews. Agents invoke a live review only on an explicit maintainer request for CodeRabbit.
+it, enables paid credits, fetches Git refs, or retries failed reviews. An authorized agent PR push includes the local review of the outgoing changes.
+If CodeRabbit requests payment, hold the push for the maintainer's decision on that quote.
 Successful reviews require CodeRabbit CLI 0.7.7 or newer and a structured completion event.
 
 Branch review defaults to `origin/main`, checks it against the live remote, and includes committed changes, staged/unstaged edits, and nonignored new files.
-Missing/stale refs or failed remote lookups stop review. An explicit local base avoids the freshness check; uncommitted review avoids it and excludes committed
+Missing/stale refs or failed remote lookups stop review. A base other than `origin/main` uses its local commit; uncommitted review excludes committed
 branch changes. The shared implementation discovers `AGENTS.md` and `.coderabbit.yml`, streams review output, and preserves interruptions and failure status.
 Authentication, service, or allowance failures mean unavailable review, never a clean result. Consumer tests use local stubs without contacting CodeRabbit.
 
@@ -467,16 +470,15 @@ resolved review threads, and an approval for the current head. The caller execut
 Keep its exact file allowlists synchronized with Cargo/uv manifests and locks and all workflow/composite-action paths. The consumer test checks this inventory.
 The `pull_request_target` exception applies only to this reviewed caller, which contains one shared job and no local execution steps.
 
-Activation requires these separate live settings, in addition to merging the caller into `main`:
+The caller depends on these GitHub settings:
 
 - Allow auto-merge and squash merging.
 - Allow Actions to create and approve pull requests, retaining read-only default workflow permissions.
 - Allow `dependabot/fetch-metadata@*` and `acgetchell/research-repo-tools/.github/workflows/dependabot-approve.yml@*` in selected Actions.
 - Enable stale-review dismissal in the active main ruleset, preserving required approvals, resolved threads, strict checks, and existing required check names.
 
-All required live settings were applied and verified on 28 September 2026, preserving read-only defaults and existing required checks and bypasses.
-The shared workflow refuses approval without the required branch protections. Verify a new eligible Dependabot event after deployment; rerunning an old
-workflow run does not load the new caller. The old `CODERABBIT_REVIEW_TOKEN` is unused after migration and can be removed once the old workflow is retired.
+The shared workflow checks the required branch protections before approval. After changing the caller, verify a new eligible Dependabot event.
+Rerunning an older event uses its original workflow revision.
 See the [shared approval contract][approval].
 
 [approval]: https://github.com/acgetchell/research-repo-tools/blob/cbb2ea6dee8866b3f0547bca935aef48fdd71707/docs/AUTOMATING_DEPENDABOT.md
@@ -640,7 +642,7 @@ just publish-check
 | `examples/`   | `just examples-validate`                     |
 | `benches/`    | `just bench-compile`                         |
 | `src/`        | `just test-unit test-doc` (or `just ci`)     |
-| `tooling/`    | `just python-check test-python`              |
+| `tooling/`    | Check the edited contract, e.g. `just performance-check` for retained reports or `just python-check test-python` for the registry verifier |
 | `notebooks/`  | `just notebook-check`                        |
 | Any Rust      | Also run `just doc-check` with the applicable Rust path command |
 

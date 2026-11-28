@@ -51,6 +51,7 @@ pub enum SpatialLoopError {
 }
 
 /// Measures spacelike links per time slice for periodic 1+1 CDT with S¹ slices.
+/// This is the discrete loop length used in [Ambjørn and Loll's transfer matrix](https://arxiv.org/pdf/hep-th/9805108#page=5).
 ///
 /// The domain foliation validator establishes one connected degree-two ring
 /// in each slice, hence its vertex and link counts agree. Open intervals and
@@ -129,8 +130,6 @@ pub(crate) fn loop_lengths_from_validated_slices(
 ///   dimensions in 2d gravity", *Physics Letters B* 736, 339-343 (2014),
 ///   DOI: <https://doi.org/10.1016/j.physletb.2014.07.047>.
 ///
-/// The complete bibliography is maintained in the repository `REFERENCES.md`.
-///
 /// # Examples
 ///
 /// ```
@@ -158,6 +157,9 @@ pub fn estimate_all_scale_effective_hausdorff_slope(
 /// saturated component size at later radii. The returned curve has one entry
 /// per face, including the root-only value at radius zero; triangulations with
 /// fewer than two faces return an empty curve.
+/// The ball volume accumulates graph-distance shells, the observable studied by
+/// [Ambjørn, Budd, and Watabiki](https://doi.org/10.1016/j.physletb.2014.07.047).
+/// Here the roots are triangles and distance counts steps on their dual graph.
 ///
 /// # Errors
 ///
@@ -216,8 +218,6 @@ pub fn average_dual_ball_volume_curve(triangulation: &CdtTriangulation2D) -> Cdt
 ///   Universe is Scale Dependent", *Physical Review Letters* 95, 171301 (2005),
 ///   DOI: <https://doi.org/10.1103/PhysRevLett.95.171301>.
 ///
-/// The complete bibliography is maintained in the repository `REFERENCES.md`.
-///
 /// # Examples
 ///
 /// ```
@@ -245,6 +245,9 @@ pub fn estimate_short_time_effective_spectral_dimension(
 /// over live dual neighbors. The vector includes diffusion time zero and
 /// therefore has `max_step + 1` entries. An empty dual graph returns an empty
 /// curve.
+///
+/// [Ambjørn, Jurkiewicz, and Loll](https://doi.org/10.1103/PhysRevLett.95.171301)
+/// define the root-averaged diffusion return probability. This implementation uses a lazy walk.
 ///
 /// # Errors
 ///
@@ -334,6 +337,7 @@ where
 }
 
 /// Computes saturated-root average ball volumes from a dual adjacency list.
+/// It accumulates [graph-distance shells](https://doi.org/10.1016/j.physletb.2014.07.047) on the face-adjacency graph.
 fn average_dual_ball_volumes_from_adjacency(adjacency: &[Vec<usize>]) -> CdtResult<Vec<f64>> {
     if adjacency.len() < 2 {
         return Ok(Vec::new());
@@ -389,6 +393,7 @@ fn average_dual_ball_volumes_from_adjacency(adjacency: &[Vec<usize>]) -> CdtResu
 }
 
 /// Breadth-first face distances from one dual-graph root.
+/// Each edge has unit cost, so [FIFO breadth-first search](https://algs4.cs.princeton.edu/41graph/) gives the radius of each face at first discovery.
 fn dual_graph_distances(
     adjacency: &[Vec<usize>],
     root: usize,
@@ -422,6 +427,8 @@ fn dual_graph_distances(
 }
 
 /// Fits the slope of `log(volume)` against `log(radius)`.
+/// The [Hausdorff ball-growth relation](https://doi.org/10.1016/j.physletb.2014.07.047) motivates the slope.
+/// Fitting all usable radii is the crate's finite-graph convention.
 fn fit_log_log_slope(ball_volumes: &[f64]) -> CdtResult<Option<f64>> {
     // Exclude root-only samples: ln(1.0) = 0 biases the slope toward zero.
     let samples = ball_volumes
@@ -457,6 +464,8 @@ fn estimate_short_time_effective_spectral_dimension_from_adjacency(
 }
 
 /// Computes average random-walk return probabilities for diffusion steps.
+/// It propagates the [lazy kernel](https://doi.org/10.1090/mbk/107) from each root and averages the diagonal return probabilities
+/// used in the [CDT diffusion observable](https://doi.org/10.1103/PhysRevLett.95.171301).
 fn average_return_probabilities(adjacency: &[Vec<usize>], max_step: usize) -> CdtResult<Vec<f64>> {
     let node_count = adjacency.len();
     if node_count == 0 {
@@ -539,6 +548,8 @@ fn average_return_probabilities(adjacency: &[Vec<usize>], max_step: usize) -> Cd
 }
 
 /// Fits `d_s = -2 d log(P(sigma)) / d log(sigma)` from return probabilities.
+/// The [CDT spectral dimension](https://doi.org/10.1103/PhysRevLett.95.171301) uses a logarithmic derivative.
+/// Here one fitted slope summarizes the selected diffusion-time window.
 fn fit_short_time_effective_spectral_dimension(
     return_probabilities: &[f64],
 ) -> CdtResult<Option<f64>> {
@@ -564,6 +575,8 @@ fn fit_short_time_effective_spectral_dimension(
 }
 
 /// Fits the slope of `y = a + bx` from streaming `(x, y)` samples.
+/// It evaluates the [ordinary least-squares slope with an intercept](https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd431.htm)
+/// from the sums of `x`, `y`, `x²`, and `xy`.
 fn fit_linear_slope(
     samples: impl IntoIterator<Item = CdtResult<(f64, f64)>>,
 ) -> CdtResult<Option<f64>> {

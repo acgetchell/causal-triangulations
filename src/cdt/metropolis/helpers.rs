@@ -162,6 +162,8 @@ pub(super) fn first_measurement_step(
 }
 
 /// Computes the count-level action change before mutating the triangulation.
+/// The [2D CDT add and delete moves](https://arxiv.org/html/2310.16744v1#S2.SS2.SSS1)
+/// change `(N0, N1, N2)` by `±(1, 3, 2)`. The bias contribution uses the change in [the quadratic fixing term](https://arxiv.org/html/2310.16744v1#S2.E30).
 ///
 /// This is the core proposal-before-mutation calculation: Metropolis acceptance
 /// must be based on the selected move type's known simplex-count delta, not on a

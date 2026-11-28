@@ -6,8 +6,8 @@ This page collects `cdt` command-line patterns for users who want scriptable run
 The examples use the installed `cdt` binary. From a repository clone, build with `cargo build --release` and replace `cdt` with `./target/release/cdt`.
 
 > **Current simulation status:** commands with `--simulate` run the Metropolis-Hastings loop over the 2D CDT move kernels. Omit `--simulate` when you only want
-> triangulation generation and the initial measurement. The CLI uses embedded meshes. For the intrinsic periodic kernel, see the
-> [Rust sampling interface](metropolis.md#intrinsic-periodic-sampling).
+> triangulation generation and the initial measurement. `cdt` uses embedded meshes. To run the intrinsic periodic kernel, use
+> [`cdt-validation`](VALIDATING.md#run-one-chain) or the [Rust sampling interface](metropolis.md#intrinsic-periodic-sampling).
 
 ## Argument Groups
 
@@ -105,8 +105,9 @@ cdt \
   --output-json profile-summary.json
 ```
 
-Use `--spatial-vertex-profile` for explicit initial slice vertex counts `N₀(t)`. The run remains unfixed unless both `--target-triangles` and
-`--volume-fixing-strength` explicitly enable the quadratic modified-ensemble action. See [chain analysis](ANALYZING.md) for the conditioning contract.
+Use `--spatial-vertex-profile` for explicit initial slice vertex counts `N₀(t)`. The open-boundary example above runs at unfixed volume.
+For a toroidal run, specify `--topology toroidal` and supply both `--target-triangles` and `--volume-fixing-strength` to enable the quadratic bias.
+See [chain analysis](ANALYZING.md#volume-fixing) for the conditioning contract.
 
 ## Output Patterns
 

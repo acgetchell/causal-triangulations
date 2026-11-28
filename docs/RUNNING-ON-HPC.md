@@ -42,8 +42,10 @@ just notebook-setup
 just notebook-execute
 ```
 
-For fully offline compute nodes, run `just notebook-setup` where package downloads are allowed first, then submit jobs with the populated `.venv`,
-`uv.lock`, and uv cache available on the cluster filesystem.
+For offline compute nodes, prepare the environment on a compatible node with network access. Run `just setup`, then `just notebook-setup` in the
+shared checkout. Build the simulation executable there with `cargo build --locked --release --bin cdt`. In the job, set
+`CDT_BINARY="$PWD/target/release/cdt"` and export it before running the notebook. Make the toolchain, uv caches, and the uv-managed Python installation
+available at the same paths on the compute node. The `home` entry in `.venv/pyvenv.cfg` identifies the interpreter directory used by the prepared environment.
 
 ## Open OnDemand And Slurm
 

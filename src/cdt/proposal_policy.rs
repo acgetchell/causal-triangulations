@@ -209,6 +209,11 @@ impl CdtMoveFamilyDistribution {
 
     /// Validates and normalizes four relative family weights.
     ///
+    /// The [Hamilton largest-remainder method][hamilton] apportions `2^53` possible draws.
+    /// A subsequent repair reserves at least one draw for each positive weight.
+    ///
+    /// [hamilton]: https://www.census.gov/about/history/historical-censuses-and-surveys/census-programs-surveys/decennial-census/methods.html
+    ///
     /// # Errors
     ///
     /// Returns [`CdtMoveFamilyPolicyError::InvalidWeight`] for a negative or
@@ -333,6 +338,7 @@ fn sample_mass_probability(sample_mass: u64) -> f64 {
 }
 
 /// Checks one rounded normalization total independent of the order of its terms.
+/// A [dynamic interval filter](https://doi.org/10.1016/S0166-218X(00)00231-6) certifies finite sums before the exact-rational fallback.
 fn finite_weight_total(weights: [f64; 4]) -> bool {
     if weights.iter().all(|&w| w <= f64::MAX / 4.0) {
         return true;
@@ -356,12 +362,13 @@ fn finite_weight_total(weights: [f64; 4]) -> bool {
 
 /// Quantizes normalized weights onto the exact 53-bit family-selection grid.
 ///
-/// Largest-remainder allocation assigns missing atoms one at a time to the
-/// greatest current residual, keeping the effective distribution as close as
-/// possible to the requested weights. A final support repair assigns one atom
+/// [Hamilton apportionment][hamilton] assigns residual atoms in decreasing order of fractional quota.
+/// A final support repair assigns one atom
 /// to positive weights below the RNG resolution and removes the same mass from
 /// the largest supported family, so sampling and Hastings telemetry remain
 /// exactly aligned without silently dropping requested support.
+///
+/// [hamilton]: https://www.census.gov/about/history/historical-censuses-and-surveys/census-programs-surveys/decennial-census/methods.html
 fn quantized_sample_masses(weights: [f64; 4]) -> [u64; 4] {
     // Express all binary64 weights in one dyadic unit. This preserves the
     // ordering of remainders even when the rounded quotas are whole numbers.
@@ -426,6 +433,9 @@ fn sample_mass_to_f64(sample_mass: u64) -> f64 {
 }
 
 /// Assigns the remaining atoms by descending exact remainder, in family order for ties.
+/// This is the rounding step of [Hamilton apportionment][hamilton].
+///
+/// [hamilton]: https://www.census.gov/about/history/historical-censuses-and-surveys/census-programs-surveys/decennial-census/methods.html
 fn apportion_quotas<R: Ord>(quotas: &[(u64, R); 4]) -> [u64; 4] {
     let mut masses = quotas.each_ref().map(|(whole, _)| *whole);
     let remaining = FAMILY_SAMPLE_RESOLUTION - masses.iter().sum::<u64>();
@@ -544,7 +554,8 @@ impl CdtProposalSiteId {
     /// Returns this site's zero-based ordinal in its family view.
     ///
     /// Ordinals follow the current proposal order of the inspected state.
-    /// Embedded sites use a Hilbert order with exact geometry as the tie-breaker.
+    /// Embedded sites use [Skilling's Hilbert order](https://doi.org/10.1063/1.1751381)
+    /// with exact geometry as the tie-breaker.
     /// Ordinals are scoped to the live view's owner and version.
     ///
     /// # Examples

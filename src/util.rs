@@ -23,6 +23,9 @@ pub fn f64_band_to_u32(band_index: f64, max_t: u32) -> u32 {
 }
 
 /// Tests `|left - right| <= tolerance * scale` for the original finite binary64 inputs.
+///
+/// Following the [interval-filter principle](https://doi.org/10.1016/S0166-218X(00)00231-6),
+/// [`la-stack`](https://doi.org/10.5281/zenodo.18158926) encloses both sides. Overlapping bounds trigger an exact rational comparison.
 pub fn within_scaled_tolerance(left: f64, right: f64, tolerance: f64, scale: f64) -> bool {
     if !left.is_finite()
         || !right.is_finite()

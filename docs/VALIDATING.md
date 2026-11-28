@@ -167,5 +167,6 @@ Retain the report, Cargo and rustc identities, and exact source commit. Record t
 The clean consumer seeds its first resolution from the archived lock to preserve sampler dependency versions. It replays the flat fixture
 using the same downstream build.
 The standalone consumer checks the documented formats, exact-volume conditioning, outcomes, failure codes, and seeded replay at bounded
-chain lengths. #238 owns the independent statistical evidence. #335 owns acceptance of the report for the reviewed release candidate and
-later crates.io verification.
+chain lengths. To test statistical agreement with the exact distribution, run `cargo bench --locked --bench finite_volume` from a repository checkout.
+It collects and scores the full 32-chain cohort. See the [reproduction guide](finite-volume-validation.md#reproducing-the-results) to compare reports.
+Issue #335 tracks acceptance of the package test for the reviewed release candidate and later crates.io verification.

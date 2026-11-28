@@ -463,9 +463,9 @@ where
 {
     /// Run the Monte Carlo simulation.
     ///
-    /// Each step runs through the upstream planned-proposal sampler. CDT plans
-    /// a concrete local move on a cloned state, the sampler applies the
-    /// Metropolis-Hastings proposal-ratio correction and accept/reject draw, and
+    /// CDT plans a concrete local move on a cloned state. The upstream sampler
+    /// applies the [Metropolis acceptance rule](https://doi.org/10.1063/1.1699114) with
+    /// [Hastings' correction for asymmetric proposals](https://doi.org/10.1093/biomet/57.1.97).
     /// CDT records domain telemetry after the sampler reports the outcome.
     /// Ordinary no-site and recoverable local-site rejections are recorded as
     /// self-loop proposals.
@@ -1272,7 +1272,7 @@ fn validate_supported_state_candidate_if_due(
     Ok(())
 }
 
-/// Builds the RNG used only for Metropolis acceptance draws.
+/// Builds the [xoshiro256++ stream](https://doi.org/10.1145/3460772) used for Metropolis acceptance draws.
 ///
 /// This keeps acceptance randomness separate from move-site selection, so seeded
 /// simulations are reproducible while unseeded simulations still draw fresh entropy.
@@ -1328,7 +1328,7 @@ mod tests {
         )
     }
 
-    /// Applies the Metropolis acceptance rule to a proposed action change.
+    /// Applies the [Metropolis acceptance rule](https://doi.org/10.1063/1.1699114) to a proposed action change.
     ///
     /// Factoring this out keeps the probability rule isolated from move selection
     /// and makes deterministic unit tests possible with a seeded RNG.
@@ -1340,6 +1340,7 @@ mod tests {
         metropolis_accept_log_alpha(-delta_action / temperature, rng)
     }
 
+    /// Draws the test oracle's [Metropolis acceptance decision](https://doi.org/10.1063/1.1699114) from a log ratio.
     fn metropolis_accept_log_alpha<R: Rng + ?Sized>(log_alpha: f64, rng: &mut R) -> bool {
         log_alpha >= 0.0 || rng.random::<f64>() < log_alpha.exp()
     }
