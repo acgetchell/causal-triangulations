@@ -20,6 +20,8 @@ extend-exclude = [
     "CHANGELOG.md",
     # Immutable upstream commit messages, including their original spelling.
     "docs/audits/2d-cdt_sphere/evidence/history.json",
+    # The immutable Criterion payload contains Base64 samples and statistics.
+    "docs/performance/runs/runs/*/run.json",
 ]
 
 [default.extend-words]
