@@ -1,0 +1,8 @@
+{
+  "run": {
+    "benchmark_series": "cdt-release-signal",
+    "current": "v0.2.0",
+    "id": "a1976285eeff217f9c8a6828b824746be31b726776ab0d6940adb633b984d023"
+  },
+  "schema": "research-repo-tools/latest-run/v1"
+}
