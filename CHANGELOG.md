@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Merged Pull Requests
 
+- Clarify loop lengths and volume-fixing deltas [#343](https://github.com/acgetchell/causal-triangulations/pull/343)
+- Clarify empirical ranks and offline notebook setup [#343](https://github.com/acgetchell/causal-triangulations/pull/343)
 - Validate finite-volume CDT against the exact transfer matrix [#340](https://github.com/acgetchell/causal-triangulations/pull/340)
 - Correct reverse support for CDT volume proposals [#339](https://github.com/acgetchell/causal-triangulations/pull/339)
 - Harden CDT chain diagnostics and checkpoint records [#338](https://github.com/acgetchell/causal-triangulations/pull/338)
@@ -355,6 +357,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Stop the release workflow on any packaging or verification failure.
   - Build and invoke the host executable with explicit Cargo target paths.
   - Demonstrate the scoped validation API in a Rust doctest.
+
+- Document finite-volume reproduction and cite scientific methods
+  [`d4b21a4`](https://github.com/acgetchell/causal-triangulations/commit/d4b21a45e1f0de91bb97886a66c7df5fda185506)
+
+  - Show how to collect the 32 chains, replay their traces, and compare
+    the results with the published transfer-matrix predictions.
+  - Link CDT, sampling, and statistical methods to their sources from
+    function documentation and record those works in REFERENCES.md.
+  - Refresh the repository tree, condense completed roadmap milestones,
+    and clarify the contributor and benchmark workflows.
+
+- Clarify loop lengths and volume-fixing deltas [#343](https://github.com/acgetchell/causal-triangulations/pull/343)
+  [`21182ce`](https://github.com/acgetchell/causal-triangulations/commit/21182ce17a57bc376c87d768a21909b943a398ac)
+
+  - Scope spatial loop-length measurements to circular slices in foliated toroidal runs.
+  - Explain that the quadratic bias change rounds once and can differ from subtracting separately rounded action values.
+
+- Clarify empirical ranks and offline notebook setup [#343](https://github.com/acgetchell/causal-triangulations/pull/343)
+  [`63f980b`](https://github.com/acgetchell/causal-triangulations/commit/63f980bbbc4ec178592c1c3a157b5854eb240ba2)
+
+  - Describe how the bootstrap and calibration count opposite tails in the plus-one rank.
+  - Identify the managed Python installation that the compute node needs to run the prepared notebook environment.
 
 ### Fixed
 

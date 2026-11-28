@@ -2,7 +2,7 @@
   "run": {
     "benchmark_series": "cdt-release-signal",
     "current": "v0.2.0",
-    "id": "dfe86b85ef8d0b029372c5f0bf81581109d3e06bfd5856b830eab9d176aa6121"
+    "id": "ee9641e993073a8313a4ab0622e1d23a65ff576549124e4739815c317e31275c"
   },
   "schema": "research-repo-tools/latest-run/v1"
 }
