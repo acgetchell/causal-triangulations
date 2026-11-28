@@ -130,10 +130,10 @@ fn current_manifest_requires_build_provenance_even_with_legacy_fields_present() 
     Ok(())
 }
 
+/// Checks fixed-volume traces derived from [Ambjørn and Loll, Eq. (17)](https://arxiv.org/pdf/hep-th/9805108#page=6).
+/// The second trace inserts `l[2] * l[3]` before summing the closed paths.
 #[test]
 fn exact_transfer_coefficients_and_labeled_moments() -> Result<(), Error> {
-    // Fixed-volume traces from the generating function in Ambjørn and Loll, eq. (17).
-    // The second trace inserts l[2] * l[3] before summing the closed paths.
     let traces: [(u64, u64); 4] = [
         (27_957_475, 439_678_750),
         (11_608_941_420, 284_328_523_740),

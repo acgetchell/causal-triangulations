@@ -922,6 +922,11 @@ pub struct CdtDiagnosticSource {
 
 /// Analyzes comparable independent CDT chains using published upstream estimators.
 ///
+/// The MCMC backend computes rank-normalized and folded split R-hat, bulk ESS,
+/// and tail ESS following [Vehtari et al.](https://doi.org/10.1214/20-BA1221).
+/// Per-chain error estimates use [Geyer's initial sequence](https://doi.org/10.1214/ss/1177011137)
+/// and [Flyvbjerg and Petersen's blocking method](https://doi.org/10.1063/1.457480).
+///
 /// Timing, when supplied, must cover exactly these post-warmup measurements and
 /// their generating transitions, excluding setup, serialization and plotting.
 /// Parallel-chain timing is actual wall time, not the sum of runner durations.
@@ -1146,6 +1151,8 @@ fn ensure_comparable(chains: &[ValidationChain]) -> CdtResult<usize> {
 }
 
 /// Retains available indicator ESS even when ties collapse the quantile interval.
+/// The backend computes the quantile error from indicator ESS and order statistics as in
+/// [Vehtari et al., §4.4](https://arxiv.org/html/1903.08008v5#S4.SS4).
 fn quantile_diagnostic(chains: &[&[f64]], probability: f64) -> CdtQuantileDiagnostic {
     let mcse = QuantileMcse::estimate(chains, probability);
     let indicator = mcse.as_ref().map_or_else(
@@ -1164,6 +1171,9 @@ fn quantile_diagnostic(chains: &[&[f64]], probability: f64) -> CdtQuantileDiagno
 }
 
 /// Keeps each chain's time ordering and incomplete-block semantics intact.
+/// The backend estimates integrated autocorrelation time with
+/// [Geyer's initial monotone sequence](https://doi.org/10.1214/ss/1177011137) and the error of the mean by
+/// [successive blocking](https://doi.org/10.1063/1.457480). The policy selects a plateau from the reported levels.
 fn per_chain_dependence(
     chain_id: &str,
     values: &[f64],

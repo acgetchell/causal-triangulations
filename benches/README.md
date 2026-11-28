@@ -12,18 +12,10 @@ cargo bench --profile perf --bench ci_performance_suite
 cargo bench --profile perf --bench allocation_profile
 ```
 
-Run a focused group:
+To time one group from `cdt_benchmarks`, pass its name to that target. For example:
 
 ```bash
-cargo bench triangulation_creation
-cargo bench edge_counting
-cargo bench geometry_queries
-cargo bench action_calculations
-cargo bench ergodic_moves
-cargo bench metropolis_simulation
-cargo bench simulation_analysis
-cargo bench cache_operations
-cargo bench validation
+cargo bench --locked --bench cdt_benchmarks -- edge_counting
 ```
 
 Criterion writes HTML reports under `target/criterion/`.
@@ -32,9 +24,11 @@ Criterion writes HTML reports under `target/criterion/`.
 
 Run `cargo bench --locked --bench finite_volume`. The Rust target prints a fresh output directory, collects the chains, evaluates the exact
 reference and writes the joint decision to `assessment/report.json`. It exits successfully when all four conditions and both holdout panels pass.
-The [scientific report](../docs/finite-volume-validation.md) gives the tolerances, current results and instructions for rescoring existing traces.
-Use `cargo bench --locked --bench finite_volume -- run NEW_DIRECTORY` to repeat the final 32 production chains with the published
-seeds, revised 64-triangle budget, and four-torus moment intervals. The default command uses the same cohort.
+To keep your traces in a directory you name, run `cargo bench --locked --bench finite_volume -- run NEW_DIRECTORY`.
+Both commands use the published seeds, revised 64-triangle budget, and four-torus moment intervals.
+Compare your measurements with the [published results](../docs/finite-volume-validation.md#results).
+To repeat the analysis on the same data, run `cargo bench --locked --bench finite_volume -- assess NEW_DIRECTORY NEW_REPORT_DIRECTORY`,
+using your acquisition directory as the first path and a fresh directory for the second.
 Use `confirm NEW_DIRECTORY` to repeat the first independent confirmation with its earlier seeds, budget, and per-torus intervals.
 Use `cargo bench --locked --bench finite_volume -- moment-controls NEW_DIRECTORY`
 to test joint interval coverage over all 86 labeled moments on fresh exact-law families.
@@ -68,13 +62,8 @@ Fixture construction remains outside allocation measurement. The contract blocks
 
 ### `triangulation_creation`
 
-Measures Delaunay-backed CDT construction across small to larger initial configurations.
-
-Use for:
-
-- initial setup scaling;
-- open-boundary and toroidal constructor regressions;
-- backend construction changes.
+Measures `CdtTriangulation2D::from_seeded_points` with 5, 10, 20, 50, and 100 input vertices.
+For open-strip and toroidal constructor timings, use the `cdt_generation_2d` group in `ci_performance_suite`.
 
 ### `edge_counting`
 
@@ -144,16 +133,16 @@ Use for repeated geometry-query and move-finalization paths.
 
 ### `validation`
 
-Measures CDT validation, including topology, foliation, causality, and simplex classification.
-
-Use for correctness-checking overhead.
+Measures `validate_embedding` on a 30-point unfoliated geometry fixture. The `cdt_validation_2d` group in `ci_performance_suite` times the
+evolved-state validation profile on freshly constructed strips and tori.
 
 ## Adding Benchmarks
 
 Use Criterion and keep setup outside the timed loop when setup is not the thing being measured:
 
 ```rust
-use criterion::{Criterion, black_box};
+use criterion::Criterion;
+use std::hint::black_box;
 
 fn bench_new_operation(c: &mut Criterion) {
     let mut group = c.benchmark_group("new_operation");
@@ -180,8 +169,5 @@ Guidelines:
 
 ## Interpreting Results
 
-Criterion reports means, confidence intervals, outliers, and change estimates when baselines are available. Small changes can be noise. Use
-[`docs/BENCHMARKING.md`](../docs/BENCHMARKING.md) for thresholded regression checks and report generation.
-
-Hardware, operating system, CPU load, and thermal behavior can change benchmark results. Prefer same-machine comparisons for local optimization work and CI
-baselines for PR-level regression signals.
+Criterion reports timings and confidence intervals. To measure a change, save a baseline and rerun on the same host using the
+[local comparison workflow](../docs/BENCHMARKING.md#local-baseline-and-comparison). The performance CI job uploads that run's raw samples.

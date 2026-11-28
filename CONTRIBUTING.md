@@ -65,7 +65,7 @@ just check           # Non-mutating validation
 just fix             # Formatters and auto-fixes
 just ci              # CI parity
 just commit-check    # Full pre-commit validation
-just run-example     # Basic simulation example
+just run-example     # Generate a small open-boundary strip
 ```
 
 `just setup` repeats this shared setup. It installs Just, synchronizes the declared Rust/Cargo tools in a managed cache, and syncs the locked
@@ -200,7 +200,7 @@ follow [Fresh release evidence](docs/BENCHMARKING.md#fresh-release-evidence).
 
 ## Pull Requests
 
-Optional local review requires an installed, authenticated CodeRabbit CLI:
+Local review requires an installed, authenticated CodeRabbit CLI:
 
 ```bash
 just review                  # Committed branch changes plus local edits against origin/main
@@ -212,9 +212,10 @@ These commands pass `AGENTS.md` and `.coderabbit.yml` to the reviewer and preser
 explicitly sends the selected changes to CodeRabbit. Run the normal validators independently.
 
 The default base is compared with live `origin/main`; missing/stale refs and failed remote lookups stop the review. Refresh a stale ref manually before
-retrying. An explicit local base skips that remote check, and uncommitted review includes staged, unstaged, and nonignored untracked files without checking
-remote freshness. Missing authentication, service failures, and allowance exhaustion mean review is unavailable. Agents need an explicit CodeRabbit request
-before invocation; local validation does not authorize sending a review. See [review details](docs/dev/DEVELOPING.md#local-coderabbit-review).
+retrying. A base other than `origin/main` uses the local ref. Uncommitted review includes staged, unstaged, and nonignored untracked files.
+Before an agent pushes an initial or corrective PR branch, run `just security` and `just ci` on the outgoing changes and complete a local
+CodeRabbit review. Start with included capacity. If a gate fails or CodeRabbit requests payment, hold the push.
+See [review details](docs/dev/DEVELOPING.md#local-coderabbit-review).
 
 Pull requests should be small enough to review. Include:
 

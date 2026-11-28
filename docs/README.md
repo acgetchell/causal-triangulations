@@ -29,7 +29,7 @@ Start with [the project README](../README.md) to choose a workflow and run a sma
 - [References](../REFERENCES.md): thematic bibliography and stable citation anchors.
 - [Foliation](foliation.md), [moves](moves.md), and [Metropolis sampling](metropolis.md): detailed domain contracts.
 - [Test coverage](testing.md): implementation evidence and remaining gaps.
-- [Roadmap](roadmap.md): planned analytic validation and higher-dimensional capabilities.
+- [Roadmap](roadmap.md) covers the completed fixed-volume comparison and planned tests of coupling dependence and higher-dimensional models.
 
 ## Contributing and maintaining
 
@@ -45,4 +45,5 @@ Start with [the project README](../README.md) to choose a workflow and run a sma
 - [Security policy](../SECURITY.md): private vulnerability reporting.
 
 Generated changelog history remains in [the root changelog](../CHANGELOG.md) and [archives](archives/changelog/).
-Future performance reports are generated under `docs/performance/v2/` from retained evidence; this index does not imply a measured comparison already exists.
+The [current performance report](performance/current.md) links the recorded timings and their provenance. Run `just performance-check` to verify the
+checked-in reports or `just bench-latest` to [measure the workloads on your machine](BENCHMARKING.md#local-baseline-and-comparison).

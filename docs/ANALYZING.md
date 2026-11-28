@@ -31,13 +31,16 @@ This initial mode supports periodic 1+1 CDT only. The target is positive, even, 
 Setup checks that the combined action divided by temperature stays finite over the supported count range. It also checks the sampler’s evaluation order,
 which divides the physical and fixing terms by temperature separately and then adds them.
 
-The target is
+The embedded sampler uses this target:
 
 ```text
 S_combined = S_physical + epsilon * (N2 - target)^2
 log weight = -S_combined / temperature
 Delta S_fix = epsilon * d * (2 * (N2 - target) + d), d = Delta N2
 ```
+
+For intrinsic chains, subtract `sum_t ln(l_t)` from this log weight, where `l_t` is the spatial loop length on slice `t`.
+This accounts for the choice of a marked origin on each spatial loop. See the [intrinsic periodic measure](scientific-basis.md#intrinsic-periodic-cdt-measure).
 
 CDT supplies physical and fixing components to upstream `AdditiveTarget` and computes the marginal endpoint probabilities. The MCMC backend uses those
 probabilities in the Hastings correction and owns the acceptance draw.
@@ -118,8 +121,8 @@ An available combined value above 1.01 yields `not-converged`. Missing required 
 or required unresolved binning yield `inconclusive`. Otherwise the verdict is `sufficient-information`, which is not a physics-validation pass.
 
 There is no universal default ESS or MCSE threshold. Declare thresholds, binning policy, lag cap, required quantile probabilities, and chain count before
-examining validation results. Structurally constant summaries need a predeclared exclusion policy in the eventual oracle workflow; their raw unavailable
-diagnostics must remain recorded. The v0.2.0 matrix requires at least eight independent chains per condition, including both start classes.
+examining validation results. If a summary is constant by construction, declare how to handle it and retain its unavailable diagnostics.
+The [finite-volume protocol](finite-volume-validation.md#sampling-protocol) used eight independent chains per condition, with both flat and peaked starts.
 
 ## Timing
 
@@ -141,8 +144,9 @@ no mixing or ensemble-agreement claim. The [external validation command](VALIDAT
 ## Exact transfer-matrix comparison
 
 The first independent confirmation missed one covariance tolerance at 64 triangles. The final confirmation used eight fresh chains at each of four
-torus sizes and passed all four profile-distribution tests and all 86 labeled-moment criteria. The report gives the joint decision and replay commands.
-See the [results](finite-volume-validation.md#results) and [reproduction instructions](finite-volume-validation.md#reproducing-the-results).
+torus sizes and passed all four profile-distribution tests and all 86 labeled-moment criteria.
+Run `cargo bench --locked --bench finite_volume` to collect those four conditions with the published seeds and score your own measurements.
+The [reproduction guide](finite-volume-validation.md#reproducing-the-results) explains how to rescore those traces and compare reports.
 
 ## Evidence boundaries
 

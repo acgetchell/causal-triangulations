@@ -91,8 +91,8 @@ non-goals.
 ## 🚀 Quickstart
 
 For Rust library use, run `cargo add causal-triangulations` to add the published crate. When using this checkout as a path dependency, set
-`default-features = false` for a library-only build without Clap or the CLI logger. The checkout's default `cli` feature provides the `cdt` binary and
-`CdtConfig::{from_args, try_from_args}`.
+`default-features = false` for a library-only build without Clap or the CLI logger. The checkout's default `cli` feature provides the `cdt` simulation
+binary, the `cdt-validation` chain runner, and `CdtConfig::{from_args, try_from_args}`.
 
 From a repository checkout, follow [prerequisite setup][repo-contributing-mdgetting-started], then run a small seeded simulation:
 
@@ -126,7 +126,7 @@ and [downstream analysis responsibilities][scientific-responsibilities]. Move se
 
 ### Finite-volume validation
 
-**All four tori passed the independent fixed-volume validation.** We computed the exact distribution of labeled spatial loop lengths from
+**All four tori passed the independent fixed-volume validation.** I computed the exact distribution of labeled spatial loop lengths from
 [Ambjørn and Loll’s 1998 transfer matrix][ambjorn-loll-transfer] and compared it with 32 fresh intrinsic 1+1 CDT chains, eight per torus.
 The chains recorded 17,203,373 visits to the target volumes in 72,351,744 scheduled measurements.
 
@@ -139,8 +139,13 @@ The chains recorded 17,203,373 visits to the target volumes in 72,351,744 schedu
 
 All four distance bounds met the 0.05 limit. All 86 labeled means, variances, and covariances met their point tolerances and their joint 95% intervals
 covered the exact values. At 64 triangles the covariance of slices 2 and 3 was −0.039590 against −0.039838 exact, a 0.62% error within the 5% limit.
-See the [transfer-matrix prediction][scientific-transfer] and the [validation results, protocol history, and reproduction steps][finite-volume-report].
-The [external validation guide][external-validation-guide] defines the non-interactive chain runner and its versioned raw artifacts.
+From a repository checkout, run `cargo bench --locked --bench finite_volume` to collect all 32 chains with the published seeds and score them against the
+[transfer-matrix prediction][scientific-transfer]. Compare `assessment/report.json` in the printed output directory with the
+[published results][finite-volume-report].
+To collect a chain with a seed of your choice and verify its raw measurements, follow the [external validation guide][external-validation-guide].
+
+<!-- rumdl-disable-next-line MD033 -->
+<a id="-documentation-map"></a>
 
 ## 🗺️ Documentation Map
 
@@ -173,6 +178,7 @@ See [geometry and sampling responsibilities][scientific-backends] for the bounda
 
 ## 📈 Benchmarking
 
+The [full performance report][current-performance] lists the measured workloads and their confidence intervals.
 To compare [Criterion] timings before and after a change on the same host, follow the [local baseline procedure][local-baseline].
 
 <!-- performance-summary:start -->
@@ -205,6 +211,9 @@ Selection coverage:
 
 See [`benches/README.md`][repo-benches-readme-md] for benchmark details and [`docs/BENCHMARKING.md`][repo-docs-benchmarking-md] for comprehensive
 performance testing workflow documentation.
+
+<!-- rumdl-disable-next-line MD033 -->
+<a id="-roadmap"></a>
 
 ## 🛣️ Roadmap
 
@@ -269,7 +278,8 @@ This project is licensed under the [BSD 3-Clause License][repo-license].
 [`markov-chain-monte-carlo`]: https://crates.io/crates/markov-chain-monte-carlo
 [Metropolis-Hastings sampling]: https://crates.io/crates/markov-chain-monte-carlo
 [Criterion]: https://github.com/bheisler/criterion.rs
-[local-baseline]: docs/BENCHMARKING.md#local-baseline-and-comparison
+[local-baseline]: https://github.com/acgetchell/causal-triangulations/blob/main/docs/BENCHMARKING.md#local-baseline-and-comparison
+[current-performance]: https://github.com/acgetchell/causal-triangulations/blob/main/docs/performance/current.md
 [api]: https://docs.rs/causal-triangulations/latest/causal_triangulations/
 [api-action]: https://docs.rs/causal-triangulations/latest/causal_triangulations/prelude/action/
 [api-config]: https://docs.rs/causal-triangulations/latest/causal_triangulations/prelude/config/

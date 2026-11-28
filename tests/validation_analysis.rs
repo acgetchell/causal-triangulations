@@ -1109,6 +1109,8 @@ fn independent_chain_diagnostics_preserve_upstream_identity_counts_and_units() {
     from_value::<CdtDiagnosticReport>(unsupported).expect_err("retired report schema");
 }
 
+/// Uses the [stationary AR(1) autocorrelation](https://online.stat.psu.edu/stat510/Lesson01) `rho(k) = phi^k`
+/// to obtain a finite-block variance oracle independently of the diagnostic code.
 #[test]
 fn correlated_chains_have_lower_information_and_larger_mean_error() {
     let independent: Vec<_> = (0..8)

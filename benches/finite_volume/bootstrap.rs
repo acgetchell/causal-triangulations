@@ -28,6 +28,8 @@ impl From<Cohort> for MomentCoverage {
 }
 
 impl MomentCoverage {
+    /// The four-torus band applies the [Bonferroni allocation](https://itl.nist.gov/div898/handbook/prc/section4/prc473.htm)
+    /// to the tail probability of each torus's simultaneous band.
     fn tail_denominator(self) -> usize {
         match self {
             Self::PerTorus95 => 20,
@@ -36,16 +38,21 @@ impl MomentCoverage {
     }
 }
 
+/// Evaluates the inverse empirical CDF at `1 - 1/d` without interpolation
+/// ([Hyndman and Fan, Definition 1](https://doi.org/10.1080/00031305.1996.10473566)).
 fn upper_quantile(mut values: Vec<f64>, tail_denominator: usize) -> f64 {
     // Nearest rank at 1 − 1/d is n − floor(n/d), counting from one.
     let index = values.len() - values.len() / tail_denominator - 1;
     *values.select_nth_unstable_by(index, f64::total_cmp).1
 }
 
+/// Returns the [type 1 sample quantile](https://doi.org/10.1080/00031305.1996.10473566) at 95%.
 pub fn quantile95(values: Vec<f64>) -> f64 {
     upper_quantile(values, 20)
 }
 
+/// Computes total variation between the normalized histogram and the reference law
+/// as half their L1 distance ([Levin and Peres, Prop. 4.2](https://doi.org/10.1090/mbk/107)).
 fn distance(counts: &[u32], total: f64, truth: &[f64]) -> f64 {
     0.5 * counts
         .iter()
@@ -54,6 +61,9 @@ fn distance(counts: &[u32], total: f64, truth: &[f64]) -> f64 {
         .sum::<f64>()
 }
 
+/// Computes the multinomial log-likelihood-ratio statistic `2 Σ O ln(O/E)`.
+/// Empty observed cells contribute zero. The benchmark calibrates the statistic by block resampling.
+/// See the λ = 0 case in [Cressie and Read](https://doi.org/10.1111/j.2517-6161.1984.tb01318.x).
 fn deviance(counts: &[u32], total: f64, truth: &[f64]) -> f64 {
     2.0 * counts
         .iter()
@@ -82,6 +92,9 @@ struct Replicate {
     moments: Vec<f64>,
 }
 
+/// Applies [block resampling for dependent observations](https://doi.org/10.1214/aos/1176347265).
+/// This benchmark draws nonoverlapping proposal-clock blocks with replacement within each chain,
+/// using [xoshiro256++](https://doi.org/10.1145/3460772) to seed each replicate.
 pub fn sample(
     blocks: &Blocks,
     truth: &[f64],
@@ -158,6 +171,8 @@ pub fn sample(
     })
 }
 
+/// Forms a [sup-t band](https://doi.org/10.1002/jae.2656) from the largest standardized
+/// moment deviation in each replicate. Each moment uses its standard error across all replicates.
 pub fn simultaneous(
     estimate: &[f64],
     bootstrap: &[Vec<f64>],

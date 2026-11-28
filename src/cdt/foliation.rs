@@ -85,6 +85,8 @@ impl SimplexType {
 }
 
 /// Classifies an edge given the time labels of its two endpoints.
+/// The 1+1 strip has spacelike links within a slice and timelike links between consecutive slices,
+/// as in [Ambjørn and Loll, §2](https://arxiv.org/pdf/hep-th/9805108#page=4).
 ///
 /// Returns `None` if either label is `None` (unlabeled vertex).
 ///
@@ -111,6 +113,8 @@ pub fn classify_edge(t0: Option<u32>, t1: Option<u32>) -> Option<EdgeType> {
 }
 
 /// Classifies a triangle given the time labels of its three vertices.
+/// The Up and Down cases are the two orientations of a triangle spanning successive spatial slices
+/// in the [1+1 CDT construction](https://arxiv.org/pdf/hep-th/9805108#page=4).
 ///
 /// Returns `None` if any label is missing, if the triangle is degenerate
 /// (all vertices at the same time), or if it spans more than one time slice.
@@ -329,9 +333,8 @@ pub enum FoliationError {
     /// timelike edge to both its `(t-1) mod T` and `(t+1) mod T` neighbours.
     ///
     /// This catches "toroidal-tagged but actually a cylinder" misuse where
-    /// the underlying mesh has open time boundaries.  χ = 0 alone does not
-    /// distinguish a torus from a cylinder, so we additionally verify the
-    /// temporal wrap.
+    /// the underlying mesh has open time boundaries. A torus and a cylinder
+    /// both have χ = 0, so the validator also checks the temporal wrap.
     MissingTemporalWrapAround {
         /// Slice index that is missing a timelike neighbour.
         slice: usize,

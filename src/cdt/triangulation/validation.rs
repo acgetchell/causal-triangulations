@@ -350,6 +350,8 @@ impl CdtTriangulation<DelaunayBackend2D> {
     }
 
     /// Validates the causal structure of this foliated triangulation.
+    /// Each face must contain the single spacelike edge and two timelike edges of the
+    /// [1+1 CDT building block](https://arxiv.org/pdf/hep-th/9805108#page=4).
     ///
     /// Reads time labels directly from face vertex data and checks that every
     /// triangle lies within a single slice pair. In a 2D triangulation, this

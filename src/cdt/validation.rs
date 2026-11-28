@@ -259,6 +259,8 @@ impl Configuration {
 }
 
 /// Runs one chain from a versioned JSON configuration into a new directory.
+/// The chain uses one seeded [xoshiro256++ stream](https://doi.org/10.1145/3460772)
+/// for proposal selection and acceptance draws.
 ///
 /// Configuration validation precedes output directory creation. A successful
 /// run writes a completion manifest. A failed write can leave an incomplete

@@ -348,6 +348,7 @@ fn reachability(condition: Condition) -> Result<BTreeSet<Profile>, Error> {
 }
 
 /// Retains repeated states and off-target volumes on the same proposal-step clock.
+/// One seeded [xoshiro256++ stream](https://doi.org/10.1145/3460772) drives each independent chain.
 fn sample(
     seed: u64,
     initial: Profile,

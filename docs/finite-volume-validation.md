@@ -2,13 +2,14 @@
 
 Does the intrinsic 1+1 causal dynamical triangulations (CDT) sampler visit spatial loop-length profiles with the frequencies predicted by the
 transfer matrix? One profile is an ordered list of loop lengths across the time slices of **one triangulation**. A Markov chain produces
-successive triangulations. We compare the distribution of their profiles at a specified triangle count with the exact finite-lattice law.
+successive triangulations. The benchmark compares the distribution of their profiles at a specified triangle count with the exact finite-lattice law.
+You can [run the 32 chains and compare your measurements with that law](#reproducing-the-results) from a checkout of this repository.
 
 ## Results
 
 ### Independent production confirmation
 
-**All four fixed-volume conditions passed.** After fixing the measurement budgets, calibration, and joint decision rule, we ran the 32 reserved
+**All four fixed-volume conditions passed.** After fixing the measurement budgets, calibration, and joint decision rule, I ran the 32 reserved
 production chains once. These chains supplied all production measurements for the final verdict. They recorded 17,203,373 target-volume visits
 in 72,351,744 scheduled measurements. A visit counts each scheduled observation at the target volume, including repeated states.
 The [final confirmation report](../benches/finite_volume/final-confirmation-report.json) records the seed ranges, executable and input hashes,
@@ -30,6 +31,7 @@ The sum includes every admissible profile, including profiles with zero observed
 | 4 | 48 | 533,905 | 0.01464 | 0.02936 | 1.000 / 1.000 | 14 / 14 | Passed |
 | 8 | 64 | 15,853,934 | 0.00931 | 0.01876 | 1.000 / 0.986 | 44 / 44 | Passed |
 
+The confirmation chains visited every admissible profile at each size (35, 165, 455 and 6,435 profiles, respectively).
 All 86 labeled moments met their point tolerances and their four-torus simultaneous intervals covered the exact values. Each calibrated 95% upper
 bound on TV was below 0.05. The scalar chain diagnostics and both synthetic-control panels passed. At eight slices and
 64 triangles the covariance of slices 2 and 3 was −0.039590, with simultaneous interval [−0.041699, −0.037481]. The exact value was −0.039838,
@@ -43,7 +45,7 @@ The first independent confirmation failed its joint rule. Its only miss was the 
 64-triangle covariance, measured at −0.037401 with a 6.12% error against the 5% tolerance. Its interval [−0.041106, −0.033696] contained
 the exact value. The point-accuracy rule and interval-coverage rule answered different questions. At that budget,
 43 of 100 [exact-law cohorts](#how-often-do-exact-law-samples-miss-the-moment-rule) missed at least one covariance tolerance, compared with
-1 of 100 at four times the budget. Before using fresh production seeds, we increased the 64-triangle budget from 2,097,152 to 8,388,608 measurements
+1 of 100 at four times the budget. Before using fresh production seeds, I increased the 64-triangle budget from 2,097,152 to 8,388,608 measurements
 per chain and fixed the [simultaneous interval rule across all four tori](#simultaneous-coverage-across-four-tori).
 Both confirmations used the same point tolerances. The controls show that sampling variation can produce such a miss. Its individual cause remains uncertain.
 
@@ -51,8 +53,7 @@ Both confirmations used the same point tolerances. The controls show that sampli
 
 The intrinsic sampler passed the four tested conditions on the development acquisition. Its 32 chains produced 22,020,096 scheduled measurements and
 5,309,273 target-volume visits. All 86 labeled moments satisfied their point tolerances and simultaneous interval criteria.
-The calibrated upper bound on total-variation distance was below 0.05 at every size. The [archived development report](#retained-evidence)
-records the measurements, uncertainty estimates, control decisions and input hashes.
+The calibrated upper bound on total-variation distance was below 0.05 at every size.
 
 | Slices | Triangles | Target visits | Observed TV | 95% TV upper bound | Raw / calibrated Holm p | Null rejections per 100, original / confirmation | Result |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
@@ -83,7 +84,7 @@ At 48 triangles, the profile (3, 3, 3, 15) had 1.49 expected visits and zero obs
 
 ## Exact reference distribution
 
-**Ambjørn and Loll supply the analytic formula. We compute the reference numbers.** Equation (9) marks the entrance loop, and equations
+**I computed the reference values from Ambjørn and Loll’s analytic formula.** Equation (9) marks the entrance loop, and equations
 (10)–(11) compose successive strips. Equation (17) gives the one-step generating function for an entrance of length $a$ and an exit of length $b$.
 [Original paper, §2, eq. (17)](https://arxiv.org/pdf/hep-th/9805108#page=6)
 
@@ -93,10 +94,10 @@ G(x,y;g;1)=\frac{g^2xy}{(1-gx)(1-gx-gy)},\qquad
 $$
 
 The marked entrance fixes the first up triangle. Choosing the positions of the other $a-1$ up triangles gives the binomial coefficient.
-For example, a strip from length 3 to 4 contributes $15g^7$. We compose $T$ strips around periodic time on an oriented torus, keeping slice zero
+For example, a strip from length 3 to 4 contributes $15g^7$. The calculation composes $T$ strips around periodic time on an oriented torus, keeping slice zero
 distinguished. Write $\ell_t$ for the number of spacelike links on slice $t$. The allowed profiles satisfy $\ell_T=\ell_0$, $\ell_t\ge 3$,
 and $2\sum_t\ell_t=N_2$. Every profile then carries the same
-factor $g^{N_2}$ and the same quadratic volume-fixing weight. Both cancel when we normalize over those labeled profiles.
+factor $g^{N_2}$ and the same quadratic volume-fixing weight. Both cancel when the weights are normalized over those labeled profiles.
 
 $$
 w(\ell)=\prod_{t=0}^{T-1}\binom{\ell_t+\ell_{t+1}-1}{\ell_t-1},\qquad
@@ -144,7 +145,8 @@ The [acquisition](../benches/finite_volume/acquire.rs) constructs a reversible i
 It checks positive forward and reverse transition probabilities from the production proposal along each path. This establishes a reachable
 representative for every admissible profile. The preflight places no bound on how long a chain takes to explore them.
 
-Each row of the table represents eight independently seeded Xoshiro256++ chains. Four start flat. The other four start with all excess
+Each row of the table represents eight independently seeded [Xoshiro256++](../REFERENCES.md#generic-mcmc-framework) chains.
+Four start flat. The other four start with all excess
 length on one slice, rotating the peak through slices 0, 1, 2, 3 at four slices or 0, 2, 4, 6 at eight slices. The production chains use
 uniform move-family selection and unit temperature. The edge coupling $2\ln(2)/3$ gives the triangle coupling $\ln(2)$ because
 $N_1=3N_2/2$. Quadratic volume fixing with strength 0.05 favors triangulations near the target. The chain can leave and return to it.
@@ -156,9 +158,9 @@ on the target triangle count. The scalar diagnostics use the full cadence.
 
 ### Independent confirmation protocol
 
-The [archived first-confirmation protocol](#retained-evidence) governed the first independent production confirmation under the
-within-torus bands. It specified 32 production chains, the code and executable hashes, and the joint decision rule. Each chain's seed was its
-development counterpart plus one billion. The [final confirmation](#frozen-rule-for-the-final-confirmation) used a separate cohort.
+The first confirmation protocol specified the 32 production chains, the code and executable hashes, and the joint decision rule using
+within-torus bands. Each chain's seed was its development counterpart plus one billion.
+The [final confirmation](#frozen-rule-for-the-final-confirmation) used a separate cohort.
 The flat and peaked starts, burn-in, cadence, chain lengths and sampler settings are fixed for each torus. The reachability, bootstrap
 and synthetic-control streams are fixed across acquisitions. The scorer verifies a SHA-256 digest of each complete fitted calibration,
 including both holdout panels, before applying it to the measurements.
@@ -247,7 +249,7 @@ A trial can miss both a point tolerance and an interval. Pairing trials by index
 19/100 revised-budget families missed the full rule. All 19 missed an interval, and two also missed a point tolerance. This budget study used
 separate 95% bands for each torus. Independent tori with exactly 95% coverage each would cover together with probability $0.95^4 \approx 0.8145$.
 
-Before observing the synthetic results, we set a rule to test a fourfold budget at any size with at least 12 covariance misses per 100 cohorts.
+Before observing the synthetic results, I set a rule to test a fourfold budget at any size with at least 12 covariance misses per 100 cohorts.
 For slices 2 and 3 at 64 triangles, 5% of the absolute exact covariance is only 0.00199. The synthetic model gives a first-order standard
 error of 0.00108 at the original budget. There are $8(2{,}097{,}152)/16=1{,}048{,}576$ expected independent target
 profiles. Dividing the exact-law variance of $(\ell_2-4)(\ell_3-4)$ by this count and taking the square root gives the estimate.
@@ -260,7 +262,7 @@ The controls establish a precision problem in the original benchmark design. The
 
 The final confirmation used the revised budget at 64 triangles and the original budgets at the other sizes.
 Its production seed ranges started 2,000,000,000 above the development seeds. The labeled observables and point tolerances retained their original definitions.
-The [archived moment-budget report](#retained-evidence) records the synthetic results.
+The [`budget-controls` command](#repeat-the-synthetic-controls-or-collect-chains) regenerates the synthetic budget comparison.
 The refitted histogram calibration at 64 triangles detected 100/100 biased holdouts in each panel and rejected 6/100 null holdouts in each.
 Across all four sizes the two panels rejected 2/100 and 6/100 null families after Holm adjustment. The scorer checks the fitted calibration
 against its budget-specific SHA-256 digest before issuing a production verdict.
@@ -292,7 +294,7 @@ bounds, goodness-of-fit decisions, and diagnostics. Its overall false-failure pr
 scorer checks $T$ means and $T(T+1)/2$ distinct entries of the symmetric covariance matrix, including the variances. This gives
 $14+14+14+44=86$ labeled moments. The fixed sum of the loop lengths makes some moments dependent. A family counts as a miss if one or
 more of its 86 intervals misses.
-We generated 200 independent families from the exact laws at the revised budgets. For a torus with $N_2$ triangles in synthetic family
+I generated 200 independent families from the exact laws at the revised budgets. For a torus with $N_2$ triangles in synthetic family
 $i=0,\ldots,199$, the generator used seed $20{,}000{,}000{,}000 + 10{,}000 N_2 + i$. The two interval methods used the same samples and
 bootstrap replicates within each family. The run fixed the seed ranges, endpoints, and two panels of 100 before sampling.
 
@@ -307,7 +309,7 @@ The new band covered all 86 exact values in **190/200 families (95.0%)**, with a
 Both panels fell below the prespecified alarm of 12 misses per 100 for interval coverage and the full rule. This is a one-sided exact binomial
 check at the 1% level in each panel against a 5% miss rate. All three point-tolerance misses coincided with interval misses under the new band.
 The experiment measures performance under the specified four-row dependence model. Other dependence patterns in production can change coverage.
-[Wilson (1927)](https://doi.org/10.1080/01621459.1927.10502953) · [Archived family control report and seed plan](#retained-evidence)
+[Wilson (1927)](https://doi.org/10.1080/01621459.1927.10502953) · [Reproduce the interval controls](#repeat-the-synthetic-controls-or-collect-chains)
 
 <!-- rumdl-disable-next-line MD033 -->
 <a id="frozen-rule-for-the-next-production-confirmation"></a>
@@ -376,22 +378,9 @@ still rejected 2 and 6 families when counted with the combined Holm decision. Th
 
 ## Retained evidence
 
-The repository keeps the [frozen rule and seed ranges](#frozen-rule-for-the-final-confirmation) and the
-[final confirmation report](../benches/finite_volume/final-confirmation-report.json). The original traces and SHA-256 manifests are in
-the maintainer's private Praxis archive under `experiment-runs/causal-triangulations/finite-volume-238/`. To request the traces,
-contact the crate maintainer, [Adam Getchell](mailto:adam@adamgetchell.org), and identify the cohort from the table below.
-The public repository supplies the oracle, scorer, tests, and seeds for collecting a fresh copy.
-
-| Evidence | Path within the archive |
-| --- | --- |
-| Development report | `development/library-wiring-assessment/report.json` |
-| First confirmation protocol and report | `first-confirmation/confirmation-protocol.json` and `first-confirmation/assessment/report.json` |
-| Covariance budget study | `calibration/moment-budget/report.json` |
-| Four-torus interval controls and seed plan | `calibration/four-torus-intervals/report.json` and `plan.json` in the same directory |
-| Post-confirmation bootstrap-budget audit | `calibration/bootstrap-budget-transfer/report.json` and `bootstrap-budget-controls.json` in the same directory |
-| Final protocol as recorded before sampling | `reserved-production-confirmation/protocol-at-launch.md` |
-| Final acquisition, traces and assessment | `reserved-production-confirmation/` |
-
+The repository publishes the [protocol and seed ranges](#frozen-rule-for-the-final-confirmation) and the
+[final confirmation report](../benches/finite_volume/final-confirmation-report.json). The report records the measurements, uncertainties,
+diagnostics and verdicts for comparison with [a run of your own](#reproducing-the-results).
 The SHA-256 of the pre-run protocol snapshot is `709c7fbc90801ab2d2f6ef9d67b958839f0c883f8173cecc654cc26571ad60e8`.
 
 The published final report preserves the original assessment byte for byte. Its acquisition manifest records uncommitted changes at revision
@@ -402,7 +391,21 @@ pairs of combined R-hat and bulk ESS values exactly. The replay records the revi
 
 ## Reproducing the results
 
-Use the repository's pinned Rust toolchain. Choose the command according to which part of the evidence you want to check.
+From the repository root, run the benchmark with the pinned Rust toolchain. Choose a new output directory.
+
+```bash
+cargo bench --locked --bench finite_volume -- run target/finite-volume
+```
+
+This collects eight chains for each of the four tori using the published seeds and measurement budgets. It saves your traces under
+`target/finite-volume/` and scores them against the [exact transfer-matrix predictions](#exact-reference-distribution).
+Open `target/finite-volume/assessment/report.json` and compare each torus's TV bound, moment estimates and intervals with the
+[published report](../benches/finite_volume/final-confirmation-report.json). The top-level `passed` gives your run's joint verdict.
+The published final run used about 880 MiB for collection and assessment.
+
+Repeating the published seeds lets you check the reported cohort. For an independent confirmation, choose fresh seeds and fix the protocol,
+measurement budgets and acceptance criteria before sampling. The [external validation runner](VALIDATING.md#run-one-chain) accepts an explicit seed
+and writes the measurements for each chain you run.
 
 ### Check the oracle and scorer
 
@@ -411,14 +414,10 @@ published normalizers and labeled covariances without regenerating the 32-chain 
 
 ### Replay the saved production traces
 
-Obtain `reserved-production-confirmation/` from the [experiment archive](#retained-evidence).
-From the repository root, set `acquisition` to the directory containing `acquisition.json` and the four torus directories.
-The output directory must be new.
+To repeat the analysis on the traces you just collected, give the scorer your acquisition directory and a new output directory.
 
 ```bash
-acquisition=/path/to/reserved-production-confirmation
-(cd "$acquisition" && shasum -a 256 -c SHA256SUMS) &&
-  cargo bench --locked --bench finite_volume -- assess "$acquisition" target/finite-volume-replay
+cargo bench --locked --bench finite_volume -- assess target/finite-volume target/finite-volume-replay
 ```
 
 The archived per-torus manifests (`native-v1`) predate per-chain hashes. Replay recomputes scalar diagnostics from the full cadence
@@ -429,7 +428,7 @@ trace digests valid and can change the verdict. The replay report records the ma
 retained digest of the original manifest.
 
 Both paths recompute the bootstrap and seeded synthetic controls. Compare the input hashes, per-torus detail files, scalar diagnostics,
-moment estimates and intervals, distribution statistics, and verdicts with the frozen report.
+moment estimates and intervals, distribution statistics, and verdicts with your run's first assessment.
 
 ### Repeat the synthetic controls or collect chains
 
@@ -442,10 +441,7 @@ cargo bench --locked --bench finite_volume -- moment-controls target/finite-volu
 cargo bench --locked --bench finite_volume -- calibrate target/finite-volume-calibration
 ```
 
-To collect the final production cohort again and score it, run `cargo bench --locked --bench finite_volume`. It prints the new output
-directory. To choose a new directory, append `-- run target/finite-volume`. This repeats the published seeds. An independent confirmation
-would require new seeds and a protocol fixed before collection. The historical acquisitions used about 270 MiB each, and the final
-acquisition and assessment used about 880 MiB. To repeat the first confirmation's seeds and original budget, use
+To repeat the first confirmation's seeds and original budget, use
 `cargo bench --locked --bench finite_volume -- confirm target/finite-volume-confirmation`. The original run failed its point-tolerance
 criterion and retained its report.
 

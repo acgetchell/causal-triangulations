@@ -159,6 +159,8 @@ fn validate_toroidal_domain(domain: [f64; 2]) -> CdtResult<()> {
 }
 
 /// Generates a Delaunay triangulation with optional seed for deterministic testing.
+/// The [backend](https://doi.org/10.5281/zenodo.16931097) constructs the triangulation using
+/// [Delaunay's empty-circle criterion](https://www.mathnet.ru/eng/im4937).
 ///
 /// Uses the canonical [`DelaunayTriangulationBuilder`] workflow from Delaunay
 /// v0.8, which provides deterministic tie-breaking and coherent orientation as
@@ -242,6 +244,7 @@ pub fn generate_delaunay2(
 }
 
 /// Builds a 2D Delaunay triangulation from coordinate-data pairs.
+/// The backend implements the planar [empty-circle construction](https://www.mathnet.ru/eng/im4937).
 ///
 /// Each element provides `[x, y]` coordinates and `u32` vertex data
 /// (e.g., a time-slice label).  The vertex data is embedded directly on
@@ -527,6 +530,7 @@ pub fn build_toroidal_delaunay2(
 }
 
 /// Builds a periodic 2D toroidal Delaunay triangulation from coordinate-data pairs.
+/// Periodic image construction and validation are implemented by the [Delaunay backend](https://doi.org/10.5281/zenodo.16931097).
 ///
 /// This uses the upstream periodic image-point constructor rather than explicit
 /// simplex assembly. The builder requests [`TopologyGuarantee::PLManifold`], so

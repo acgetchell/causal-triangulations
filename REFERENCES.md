@@ -22,8 +22,10 @@ This page owns bibliographic records and stable citation anchors. Model assumpti
 | Action | [Regge calculus](#regge-calculus-and-discrete-action): original formulation and background |
 | CDT framework | [Original CDT framework](#original-cdt-framework) and [reviews](#comprehensive-reviews): physics foundations |
 | Finite-volume uncertainty | [Block resampling and Monte Carlo coverage](#block-resampling-and-monte-carlo-coverage) and [multiple testing](#multiple-testing) |
+| Floating-point action evaluation | [Shewchuk and Ogita et al.](#numerical-methods-and-performance) on retaining sum and product roundoff |
 | Geometry backend | [Delaunay](#computational-geometry-and-delaunay-triangulations): implementation dependency with its own bibliography |
 | Local moves | [Alexander and Pachner](#ergodic-moves-and-alexander-moves): combinatorial foundations, not a proof of constrained-kernel ergodicity |
+| Proposal-family sampling | [Hamilton apportionment and discrete inversion](#proposal-family-sampling) |
 | Profiles and dimensions | [Volume and dimension studies][refs-observables]: scientific definitions and studies |
 | Simulation practice | [CDT simulations and ensembles](#cdt-simulation-implementation-and-ensembles): algorithms; CDT++ is implementation lineage |
 | Generic sampling | [MCMC framework](#generic-mcmc-framework): backend ownership; [Hastings][refs-mh]: original acceptance correction |
@@ -32,12 +34,12 @@ This page owns bibliographic records and stable citation anchors. Model assumpti
 [refs-exact]: #exact-11-cdt-benchmarks-and-coupling-calibration
 [refs-observables]: #volume-profiles-topology-and-dimensional-observables
 
-The discrete-gravity alternatives and numerical-methods sections are background, not claims that those methods are implemented here. Literature on higher
+The discrete-gravity alternatives, formal verification, and high-performance computing texts provide background. Literature on higher
 dimensions and fixed-volume ensembles supplies context without establishing validation of this crate's unfixed-volume 1+1 sampler.
 
 ## How to Cite This Library
 
-If you use this library in your research or project, please cite it using the information provided in our [CITATION.cff](CITATION.cff) file. This file contains
+If you use this library in your research or project, please cite it using the information in [CITATION.cff](CITATION.cff). This file contains
 structured citation metadata that can be automatically processed by GitHub and other platforms.
 
 **Quick citation:**
@@ -65,6 +67,16 @@ No generated content was used without human oversight.
 This library delegates Delaunay construction, validation, periodic triangulation support, and local geometric edit primitives to the `delaunay` crate. Refer to
 that crate and its bibliography for detailed computational-geometry citations:
 
+- Delaunay, B. "On the empty sphere. In memory of Georges Voronoï" (title translated from French). _Bulletin de l'Académie des Sciences de l'URSS_,
+  no. 6 (1934), 793–800.
+  The empty-sphere construction underlies the backend's planar Delaunay triangulations. [Original paper](https://www.mathnet.ru/eng/im4937)
+
+- Sedgewick, R., and Wayne, K. _Algorithms_, 4th ed. Addison-Wesley, 2011, §4.1. Breadth-first search gives unweighted shortest-path distances
+  in the dual graph. [Undirected graphs](https://algs4.cs.princeton.edu/41graph/)
+
+- Crane, K. _Discrete Differential Geometry: An Applied Introduction_, 2025. Chapter 2 describes vertex links, consistent triangle orientation,
+  and the Euler characteristic used in the surface census. [Author's text](https://www.cs.cmu.edu/~kmcrane/Projects/DDG/paper.pdf)
+
 - Getchell, Adam. "delaunay: A d-dimensional Delaunay triangulation library." Zenodo, 2026. DOI:
   [10.5281/zenodo.16931097](https://doi.org/10.5281/zenodo.16931097). Repository: <https://github.com/acgetchell/delaunay>
 
@@ -86,7 +98,7 @@ that crate and its bibliography for detailed computational-geometry citations:
 
 ### Spin Foam Models and Loop Quantum Gravity
 
-- Perez, A. "The Spin Foam Approach to Quantum Gravity." _Living Reviews in Relativity_ 16, no. 1 (2013): 3. DOI:
+- Perez, A. "The Spin-Foam Approach to Quantum Gravity." _Living Reviews in Relativity_ 16, no. 1 (2013): 3. DOI:
   [10.12942/lrr-2013-3](https://doi.org/10.12942/lrr-2013-3). arXiv: [1205.2019](https://arxiv.org/abs/1205.2019)
 
 - Rovelli, C. "Quantum Gravity." Cambridge: Cambridge University Press, 2004. DOI: [10.1017/CBO9780511755804](https://doi.org/10.1017/CBO9780511755804)
@@ -170,6 +182,10 @@ improvements to the `markov-chain-monte-carlo` crate. Refer to that crate and it
 - Getchell, Adam. "markov-chain-monte-carlo: A composable MCMC framework for Rust." Zenodo, 2026. DOI:
   [10.5281/zenodo.20033111](https://doi.org/10.5281/zenodo.20033111). Repository: <https://github.com/acgetchell/markov-chain-monte-carlo>
 
+- Blackman, D., and Vigna, S. "Scrambled Linear Pseudorandom Number Generators." _ACM Transactions on Mathematical Software_ 47, no. 4 (2021), article 36.
+  The finite-volume benchmark and external validation runner use the `xoshiro256++` generator.
+  [10.1145/3460772](https://doi.org/10.1145/3460772) · [Authors’ reference implementation](https://prng.di.unimi.it/xoshiro256plusplus.c)
+
 ### Metropolis-Hastings Algorithm in CDT
 
 - Ambjørn, J., and Loll, R. "Non-perturbative Lorentzian quantum gravity, causality and topology change." _Nuclear Physics B_ 536, no. 1-2 (1998): 407-434.
@@ -177,6 +193,18 @@ improvements to the `markov-chain-monte-carlo` crate. Refer to that crate and it
 
 - Hastings, W. K. "Monte Carlo sampling methods using Markov chains and their applications." _Biometrika_ 57, no. 1 (1970): 97-109. DOI:
   [10.1093/biomet/57.1.97](https://doi.org/10.1093/biomet/57.1.97)
+
+- Metropolis, N., Rosenbluth, A. W., Rosenbluth, M. N., Teller, A. H., and Teller, E. "Equation of State Calculations by Fast Computing Machines."
+  _The Journal of Chemical Physics_ 21, no. 6 (1953), 1087–1092. The original acceptance rule uses symmetric proposals.
+  [10.1063/1.1699114](https://doi.org/10.1063/1.1699114)
+
+### Proposal-Family Sampling
+
+- U.S. Census Bureau. "Methods of Apportionment." The Hamilton/Vinton method assigns the remaining units in order of fractional quota.
+  The proposal policy applies this rule to integer sampling masses before repairing positive support.
+  [Census Bureau description](https://www.census.gov/about/history/historical-censuses-and-surveys/census-programs-surveys/decennial-census/methods.html)
+- Devroye, L. "Discrete Random Variates." In _Non-Uniform Random Variate Generation_, Springer, 1986, 83–117. Discrete inversion maps a uniform draw
+  to a category using cumulative probabilities. [10.1007/978-1-4613-8643-8_3](https://doi.org/10.1007/978-1-4613-8643-8_3)
 
 ### Exact 1+1 CDT Benchmarks and Coupling Calibration
 
@@ -189,11 +217,31 @@ temperature and boundary qualifications, is documented under [Action Calibration
 
 ### Block Resampling and Monte Carlo Coverage
 
-- Vehtari, A., A. Gelman, D. Simpson, B. Carpenter and P.-C. Bürkner. “Rank-Normalization, Folding, and Localization: An Improved
-  R-hat for Assessing Convergence of MCMC.” _Bayesian Analysis_ (2021). Rank-based split R-hat and effective sample size diagnostics.
-  [10.1214/20-BA1221](https://doi.org/10.1214/20-BA1221)
+- Cressie, N., and Read, T. R. C. "Multinomial Goodness-of-Fit Tests." _Journal of the Royal Statistical Society, Series B_ 46, no. 3 (1984), 440–464.
+  The histogram deviance is the log-likelihood-ratio member of their power-divergence family.
+  [10.1111/j.2517-6161.1984.tb01318.x](https://doi.org/10.1111/j.2517-6161.1984.tb01318.x)
+- Hyndman, R. J., and Fan, Y. "Sample Quantiles in Statistical Packages." _The American Statistician_ 50, no. 4 (1996), 361–365.
+  Definition 1 gives the inverse empirical distribution used for bootstrap critical values.
+  [10.1080/00031305.1996.10473566](https://doi.org/10.1080/00031305.1996.10473566)
+- Levin, D. A., and Peres, Y. _Markov Chains and Mixing Times_, 2nd ed. American Mathematical Society, 2017. Proposition 4.2 gives total variation
+  distance on a finite state space. Chapter 1 defines the lazy transition kernel. [10.1090/mbk/107](https://doi.org/10.1090/mbk/107)
+- NIST/SEMATECH. "Binomial Distribution." _e-Handbook of Statistical Methods_, §1.3.6.6.18. The calibration controls use the inclusive upper
+  binomial tail. [Probability mass and cumulative distribution](https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm)
+- Pennsylvania State University. "Time Series Basics." _STAT 510: Applied Time Series Analysis_, Lesson 1. The AR(1) autocorrelation function gives the
+  theoretical variance inflation used in the chain diagnostic tests. [First-order autoregressive models](https://online.stat.psu.edu/stat510/Lesson01)
+- Vehtari, A., Gelman, A., Simpson, D., Carpenter, B., and Bürkner, P.-C. “Rank-Normalization, Folding, and Localization: An Improved
+  R̂ for Assessing Convergence of MCMC (with Discussion).” _Bayesian Analysis_ 16, no. 2 (2021), 667–718.
+  The upstream diagnostics implement rank-normalized and folded split R-hat, bulk ESS, and quantile-based tail diagnostics.
+  [10.1214/20-BA1221](https://doi.org/10.1214/20-BA1221) · [arXiv:1903.08008](https://arxiv.org/abs/1903.08008)
+- Flyvbjerg, H., and Petersen, H. G. "Error estimates on averages of correlated data." _The Journal of Chemical Physics_ 91, no. 1 (1989), 461–466.
+  Successive blocking estimates the error of a correlated sample mean. [10.1063/1.457480](https://doi.org/10.1063/1.457480)
+- Geyer, C. J. "Practical Markov Chain Monte Carlo." _Statistical Science_ 7, no. 4 (1992), 473–483.
+  The upstream integrated autocorrelation time estimator uses Geyer's initial monotone sequence. [10.1214/ss/1177011137](https://doi.org/10.1214/ss/1177011137)
 - Künsch, H. R. "The Jackknife and the Bootstrap for General Stationary Observations." _The Annals of Statistics_ 17, no. 3 (1989), 1217–1241.
   Blocks preserve local dependence in resampling a stationary series. [10.1214/aos/1176347265](https://doi.org/10.1214/aos/1176347265)
+- Phipson, B., and Smyth, G. K. "Permutation P-values Should Never Be Zero: Calculating Exact P-values When Permutations Are Randomly Drawn."
+  _Statistical Applications in Genetics and Molecular Biology_ 9, no. 1 (2010). The benchmark uses the plus-one Monte Carlo rank when counting
+  bootstrap exceedances. [10.2202/1544-6115.1585](https://doi.org/10.2202/1544-6115.1585)
 - Wilson, E. B. "Probable Inference, the Law of Succession, and Statistical Inference." _Journal of the American Statistical Association_
   22, no. 158 (1927), 209–212. The score interval quantifies uncertainty in a binomial proportion.
   [10.1080/01621459.1927.10502953](https://doi.org/10.1080/01621459.1927.10502953)
@@ -222,9 +270,21 @@ temperature and boundary qualifications, is documented under [Action Calibration
 
 ## Numerical Methods and Performance
 
-- Shewchuk, J. R. "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates." _Discrete & Computational Geometry_ **18**, 305–363
-  (1997). [Author's paper and implementation](https://www.cs.cmu.edu/~quake/robust.html). The action accumulator uses Two-Sum and Grow-Expansion to retain
-  cancellation residuals; it uses FMA to recover each product residual.
+- Brönnimann, H., Burnikel, C., and Pion, S. "Interval arithmetic yields efficient dynamic filters for computational geometry."
+  _Discrete Applied Mathematics_ 109, no. 1–2 (2001), 25–47. CDT applies the interval-filter principle to scalar comparisons, rounding, and bin assignment.
+  [10.1016/S0166-218X(00)00231-6](https://doi.org/10.1016/S0166-218X(00)00231-6)
+- Getchell, A. "la-stack: Fast, stack-allocated linear algebra for fixed dimensions in Rust." Zenodo, 2026. Supplies the binary64 interval operations
+  used by the filters. [10.5281/zenodo.18158926](https://doi.org/10.5281/zenodo.18158926)
+- Chan, T. F., Golub, G. H., and LeVeque, R. J. "Algorithms for Computing the Sample Variance: Analysis and Recommendations."
+  _The American Statistician_ 37, no. 3 (1983), 242–247. The slab fluctuation estimator uses a two-pass calculation.
+  [10.1080/00031305.1983.10483115](https://doi.org/10.1080/00031305.1983.10483115)
+- NIST/SEMATECH. "Least Squares." _e-Handbook of Statistical Methods_, §4.4.3.1. The dimensional observables fit the straight-line slope
+  with an intercept in log coordinates. [Straight-line parameter estimates](https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd431.htm)
+- Ogita, T., Rump, S. M., and Oishi, S. "Accurate Sum and Dot Product." _SIAM Journal on Scientific Computing_ 26, no. 6 (2005), 1955–1988.
+  The action evaluator uses TwoProductFMA (Algorithm 3.5) to recover each product residual. [10.1137/030601818](https://doi.org/10.1137/030601818)
+- Jonathan Richard Shewchuk. "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates." _Discrete & Computational Geometry_ 18, no. 3
+  (1997), 305–363. The action accumulator uses Two-Sum and Grow-Expansion to retain addition residuals.
+  [10.1007/PL00009321](https://doi.org/10.1007/PL00009321) · [Author's paper and implementation](https://www.cs.cmu.edu/~quake/robust.html)
 
 ### Formal Verification in Scientific Computing
 

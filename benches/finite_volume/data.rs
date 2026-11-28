@@ -25,6 +25,8 @@ pub struct Diagnostic {
 }
 
 /// Use the same upstream full-cadence estimators at collection and for unbound archived traces.
+/// For each observable the backend computes the combined split R-hat and rank-based bulk ESS of
+/// [Vehtari et al.](https://doi.org/10.1214/20-BA1221).
 pub fn full_cadence_diagnostics(
     slices: u32,
     mut series: impl FnMut(usize) -> Vec<Vec<f64>>,
@@ -49,6 +51,8 @@ pub fn full_cadence_diagnostics(
 }
 
 impl Diagnostic {
+    /// Applies the benchmark's inclusive R-hat and bulk ESS cutoffs to the
+    /// [rank-based diagnostics of Vehtari et al.](https://doi.org/10.1214/20-BA1221).
     pub fn sufficient(&self) -> bool {
         self.combined_rhat.is_some_and(|x| x > 0.0 && x <= 1.01)
             && self.bulk_ess.is_some_and(|x| x.is_finite() && x >= 400.0)
@@ -69,6 +73,8 @@ impl ConditionedInformation {
             && self.profile_indicators.iter().all(Diagnostic::sufficient)
     }
 
+    /// Applies [Vehtari et al.'s split R-hat and bulk ESS](https://doi.org/10.1214/20-BA1221)
+    /// to each slice's block scores. This benchmark centers the favorable count by the pooled fraction times the block's hit count.
     pub fn new(blocks: &Blocks, c: Condition, oracle: &Oracle) -> Self {
         let hits: Vec<Vec<u32>> = blocks
             .iter()

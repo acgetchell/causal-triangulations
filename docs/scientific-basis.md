@@ -125,9 +125,10 @@ manually and inspect volume, action, and acceptance diagnostics.
 
 ## Profile Conventions
 
-Initial-data configuration uses a **spatial-vertex profile** `N₀(t)`: each entry is the number of vertices on one spatial slice. Simulation measurements and
-trace columns use a **slab-triangle profile** `N₂(t)`: each entry counts two-dimensional simplices in the spacetime slab associated with that time label.
-These are different combinatorial observables and are deliberately named differently in the Rust API, CLI, JSON, and CSV schemas.
+Initial-data configuration uses a **spatial-vertex profile** `N₀(t)`: each entry is the number of vertices on one spatial slice. The embedded runner's
+scalar trace CSV records the **slab-triangle profile** `N₂(t)`, the number of triangles between successive slices. Its scheduled periodic measurements
+also record **spatial loop lengths**. Each length counts spacelike links around one circular slice and equals its vertex count.
+The [finite-volume benchmark](finite-volume-validation.md#sampling-protocol) compares these ordered loop lengths with the exact law.
 
 Assigning normalized edge lengths makes each simplex of a given causal type carry a fixed geometric volume factor; it does not make a vertex count equal to a
 triangle count. Convert counts to physical volumes only after choosing lattice spacings and the relevant simplex-volume normalization.
@@ -168,8 +169,8 @@ acceptance criteria. The bounded audit supplies evidence about the reference's s
 
 Ambjørn and Loll’s 1998 transfer matrix gives the weight for a circular spatial slice of one length to evolve into a slice of another length in one
 time step, with a vertex marked on the entrance loop. Multiplying those weights around periodic time and conditioning on the total triangle count gives
-an exact probability for each ordered sequence of spatial loop lengths. We restrict each loop to at least three spacelike links, as in the intrinsic
-sampler. The observable is the full sequence, with the time labels retained.
+an exact probability for each ordered sequence of spatial loop lengths. The benchmark restricts each loop to at least three spacelike links, as in the
+intrinsic sampler. The observable is the full sequence, with the time labels retained.
 See [the paper, §2, equation (17)](https://arxiv.org/pdf/hep-th/9805108#page=6) and [the crate’s marking convention](#intrinsic-periodic-cdt-measure).
 
 At four time slices and 40 triangles, all admissible triangulations have the same bare action, yet different numbers of gluings give each labeled
@@ -181,7 +182,7 @@ See the [four-condition results and uncertainty estimates](finite-volume-validat
 
 At fixed volume the cosmological weight is common to every profile and cancels on normalization. Testing that coupling requires varying the volume.
 The paper’s continuum limit and its model allowing spatial topology change also require separate comparisons.
-See the [benchmark criteria](roadmap.md#primary-exact-benchmark).
+See the [frozen benchmark criteria](finite-volume-validation.md#frozen-rule-for-the-final-confirmation).
 
 ## CDT++ Construction Lesson
 

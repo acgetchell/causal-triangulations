@@ -178,7 +178,11 @@ def incidence(faces: list[Face]) -> dict[Edge, list[int]]:
 
 
 def link_kind(edges: list[Edge]) -> str:
-    """A surface vertex link is one simple cycle or one simple boundary path."""
+    """Classify a vertex link using the criteria in Crane, §2.3.
+
+    An interior vertex has a cycle as its link. See https://www.cs.cmu.edu/~kmcrane/Projects/DDG/paper.pdf#page=15
+    A boundary vertex has a simple path as its link. See https://www.cs.cmu.edu/~kmcrane/Projects/DDG/paper.pdf#page=16
+    """
     vertices = {v for pair in edges for v in pair}
     adjacency = graph(vertices, edges)
     if not edges or len(set(edges)) != len(edges) or components(adjacency) != 1:
@@ -192,7 +196,10 @@ def link_kind(edges: list[Edge]) -> str:
 
 
 def orientable(faces: list[Face], edges: dict[Edge, list[int]]) -> bool:
-    """Solve opposite directed-edge orientation constraints across each face pair."""
+    """Test whether adjacent triangles can induce opposite orientations on every shared edge.
+
+    See Crane, §2.3, https://www.cs.cmu.edu/~kmcrane/Projects/DDG/paper.pdf#page=16
+    """
     directions: dict[tuple[int, Edge], int] = {}
     for index, (a, b, c) in enumerate(faces):
         for x, y in ((a, b), (b, c), (c, a)):
@@ -229,7 +236,11 @@ def census(n0: int, faces: list[Face]) -> dict[str, object]:
 
 
 def _analyze_complex(n0: int, faces: list[Face]) -> tuple[dict[str, object], dict[Edge, list[int]], Graph]:
-    """Retain the incidence and dual graph for independent observable comparisons."""
+    """Compute the surface census and retain incidence and the dual graph for observable comparisons.
+
+    The Euler characteristic counts vertices minus edges plus faces (Crane, Chapter 2).
+    https://www.cs.cmu.edu/~kmcrane/Projects/DDG/paper.pdf#page=23
+    """
     if n0 <= 0:
         message = "census requires a positive vertex count"
         raise ValueError(message)

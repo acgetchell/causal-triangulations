@@ -218,6 +218,7 @@ pub trait TriangulationQuery: GeometryBackend {
     fn is_valid(&self) -> bool;
 
     /// Calculates the Euler characteristic `V - E + F`.
+    /// See [Crane, Chapter 2](https://www.cs.cmu.edu/~kmcrane/Projects/DDG/paper.pdf#page=23) for its relation to surface topology.
     ///
     /// Counts are widened before arithmetic so large triangulations cannot
     /// silently clamp the topological invariant used by CDT validation.

@@ -66,7 +66,7 @@ Each integration test crate should include a crate-level documentation comment:
 //! Integration tests for CDT simulation.
 ```
 
-This satisfies `clippy::missing_docs` in CI.
+This documents the crate for Rust's `missing_docs` lint.
 
 Integration tests should validate:
 
@@ -113,8 +113,8 @@ All Python tests should:
 
 ### Rust Test Runner
 
-Runnable Rust tests use `cargo nextest` through the repository `just` recipes. Rustdoc doctests remain on `cargo test --doc` because nextest does not execute
-doctests. Use the `just` recipes instead of calling Cargo directly so this split stays consistent locally and in CI.
+The unit, integration and slow-test recipes use `cargo nextest`. Rustdoc doctests run with `cargo test --doc`.
+The separate benchmark-input check uses `cargo test --locked --release` for the integration and physics tests before timing.
 
 ---
 

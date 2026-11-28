@@ -1037,6 +1037,7 @@ impl ErgodicsSystem {
     }
 
     /// Creates a new ergodics system with a deterministic random seed.
+    /// The proposal stream uses [Blackman and Vigna's xoshiro256++](https://doi.org/10.1145/3460772).
     ///
     /// # Examples
     ///
@@ -1250,6 +1251,9 @@ impl ErgodicsSystem {
 
     /// Attempts a (2,2) move on the triangulation.
     ///
+    /// The underlying edge exchange is a [Pachner move](https://doi.org/10.1016/S0195-6698(13)80080-7).
+    /// For the foliated 2D flip, see [Brunekreef et al., §2.2.2](https://arxiv.org/html/2310.16744v1#S2.SS2.SSS2).
+    ///
     /// A (2,2) move flips an interior edge shared by two triangles. In a
     /// foliated triangulation the replacement triangles must still each have
     /// exactly one spacelike edge and two timelike edges.
@@ -1292,6 +1296,9 @@ impl ErgodicsSystem {
     }
 
     /// Attempts a (1,3) move on the triangulation.
+    ///
+    /// The bare face subdivision is a [stellar subdivision](https://doi.org/10.2307/1968099).
+    /// The foliated kernel realizes the [2D CDT add move](https://arxiv.org/html/2310.16744v1#S2.SS2.SSS1).
     ///
     /// On foliated triangulations, the move is realized as a spacelike-link
     /// split: the kernel subdivides one adjacent face, labels the inserted
@@ -1336,6 +1343,9 @@ impl ErgodicsSystem {
     }
 
     /// Attempts a (3,1) move on the triangulation.
+    ///
+    /// The bare collapse inverts a [stellar subdivision](https://doi.org/10.2307/1968099).
+    /// The foliated kernel realizes the [2D CDT delete move](https://arxiv.org/html/2310.16744v1#S2.SS2.SSS1).
     ///
     /// On foliated triangulations, this inverse volume move targets a degree-4
     /// local configuration produced by a spacelike-link split. The kernel flips
@@ -1384,7 +1394,8 @@ impl ErgodicsSystem {
 
     /// Attempts an edge flip move on the triangulation.
     ///
-    /// In 2D this is the same bistellar k=2 operation as [`Self::attempt_22_move`].
+    /// This is the same bistellar operation as [`Self::attempt_22_move`].
+    /// For its action on foliated triangles, see the [2D CDT flip](https://arxiv.org/html/2310.16744v1#S2.SS2.SSS2).
     /// The separate method is retained for API compatibility and records
     /// [`MoveType::EdgeFlip`] statistics.
     ///
@@ -2626,6 +2637,7 @@ fn removal_sites(triangulation: &CdtTriangulation2D, visit: &mut impl FnMut(Prop
 }
 
 /// Maps one 53-bit categorical draw to the distribution's exact integer masses.
+/// This is [discrete inversion](https://doi.org/10.1007/978-1-4613-8643-8_3) using cumulative integer masses.
 ///
 /// [`CdtMoveFamilyDistribution`] guarantees that the four masses partition the
 /// complete draw range, so the final branch is an internal invariant fallback

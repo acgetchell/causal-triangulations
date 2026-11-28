@@ -1,5 +1,8 @@
 # Tooling Alignment
 
+This file records why tooling changed and which upstream contracts each adoption used. For the commands supported by this checkout, use the
+[development guide](DEVELOPING.md), the [release guide](../RELEASING.md), or `just --list`.
+
 ## RRT v0.3.3 consumer commands
 
 CDT follows RRT's consumer recipes for help, cleanup previews, changelog rebuilds and packaged public documentation.
@@ -318,31 +321,17 @@ manual handoff. This documentation change grants no authorization to perform Git
 
 ## October 2026 Nested Scanner Environment Selection
 
-The outer scanner `uv run` exports `VIRTUAL_ENV=tooling/semgrep/.venv`; the nested root tooling command correctly selects `.venv` but warns that it ignores
-the inherited scanner environment. Follow `mcmc-learned-proposals`: explicitly use `--no-active` for both uv calls and `--project .` for the inner root
-tooling command. Keep this launcher scoped to `semgrep` and `semgrep-test`; other tooling recipes, interpreter selectors, locks and scanner policy
-are unchanged.
-
-The outer call still supplies the isolated Python 3.14 scanner executable on PATH, while the shared CLI runs under the root Python 3.15 environment.
-Consumer probes execute the real nested launcher with root, scanner and unrelated inherited environments and verify executable ownership and warning-free
-selection. The existing native aggregate scan also rejects the mismatch warning. Validate the complete CI path to cover both production scans and fixtures.
+When Semgrep required a separate Python 3.14 environment, the nested uv launcher emitted a warning about the inherited scanner environment.
+The October fix used `--no-active` for both calls and `--project .` for the inner command. The [current Semgrep workflow](DEVELOPING.md#semgrep)
+uses the shared root environment.
 
 ## October 2026 OpenTelemetry Security Override
 
-`just security` finds [GHSA-xcq7-p3pf-p88h](https://github.com/advisories/GHSA-xcq7-p3pf-p88h) in the isolated Semgrep lock: its
-`opentelemetry-api` 1.37.0 is affected by unbounded inbound tracestate parsing. The first patched version is 1.45.1. Published Semgrep 1.182.1 still
-restricts the API, SDK and HTTP exporter to 1.37, with instrumentation on 0.58b0; an ordinary lock refresh cannot select the fix.
-
-Mirror `mcmc-learned-proposals` and `markov-chain-monte-carlo`: override API, SDK and HTTP exporter to `>=1.45.1,<2`, and requests/threading instrumentation
-to `>=0.66b1,<1`. The resolver keeps their shared SDK/API/semantic-convention dependencies consistent. Retain Semgrep 1.182.1, the Python 3.14 environment,
-wheel-only scanner installation and patched MCP override. Only the scanner manifest and lock require dependency changes; ordinary updates preserve these
-overrides. The consumer contract checks both declarations and the resolved compatible telemetry set. Revalidate native Semgrep scans/fixtures, Python
-consumer checks and both security scanners before accepting the override. Remove it when a published Semgrep dependency set supports the patched family.
-
-Native validation on `aarch64-apple-darwin` resolves API/SDK/exporter 1.45.1 and instrumentation 0.66b1, retains Semgrep 1.182.1/MCP 1.30.0, and imports
-Semgrep telemetry successfully. `just security` reports zero findings for all three lockfiles, full Git history and the working tree. All 68 consumer tests,
-native Semgrep scans/fixtures, strict Python, TOML and documentation checks pass; both Python locks match their manifests. Logs are under
-`target/issue-309-security-*`. Rust sources and runtime policies are unchanged, so this focused follow-up does not repeat the earlier full CI gate.
+In October, Semgrep 1.182.1 pinned the OpenTelemetry stack to 1.37, including a version affected by
+[GHSA-xcq7-p3pf-p88h](https://github.com/advisories/GHSA-xcq7-p3pf-p88h). The isolated scanner environment used the same override as
+`markov-chain-monte-carlo`. Its macOS validation resolved the API, SDK and HTTP exporter to 1.45.1 and instrumentation to 0.66b1.
+The native scanner and fixtures, 68 consumer tests, and `just security` passed. The current scanner constraints belong to the
+[shared Python environment](../../pyproject.toml).
 
 ## Issue #309 Captured Benchmark Release Identity
 

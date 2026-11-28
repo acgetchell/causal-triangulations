@@ -14,6 +14,8 @@ impl PValue {
     pub const ALPHA: Self = Self(Ratio::new_raw(1, 20));
 
     /// The observed statistic adds one to both the exceedance count and the reference size.
+    /// This is the [plus-one Monte Carlo rank](https://doi.org/10.2202/1544-6115.1585).
+    /// Here the reference statistics come from a block bootstrap.
     pub fn empirical(exceedances: u16, replicas: u16) -> Self {
         Self(Ratio::new(
             u32::from(exceedances) + 1,

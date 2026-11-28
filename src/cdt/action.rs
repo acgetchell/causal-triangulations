@@ -16,7 +16,8 @@ use std::f64::consts::LN_2;
 ///
 /// The exactly solved 2D CDT transfer matrix has critical point `λ_c = ln 2`
 /// when triangulations are weighted by `exp(-λ N2)`, where `N2` is the number
-/// of triangles.
+/// of triangles. With `g = exp(-λ)`, the positive critical fugacity is `1/2`.
+/// See [Ambjørn and Loll, Eq. (25)](https://arxiv.org/pdf/hep-th/9805108#page=7).
 pub const CDT_1P1_CRITICAL_TRIANGLE_COSMOLOGICAL_CONSTANT: f64 = LN_2;
 
 /// Default edge-count cosmological coupling for toroidal 1+1 CDT runs.
@@ -24,13 +25,14 @@ pub const CDT_1P1_CRITICAL_TRIANGLE_COSMOLOGICAL_CONSTANT: f64 = LN_2;
 /// This crate's historical action writes the cosmological term as `λ N1`.
 /// For closed toroidal 1+1 CDT triangulations, `N1 = 3 N2 / 2`, so this value
 /// maps the edge-count convention to the standard 2D CDT critical triangle
-/// coupling `λ_c = ln 2`.
+/// coupling [`λ_c = ln 2`](CDT_1P1_CRITICAL_TRIANGLE_COSMOLOGICAL_CONSTANT) at unit temperature and zero curvature couplings.
 pub const DEFAULT_CDT_1P1_EDGE_COSMOLOGICAL_CONSTANT: f64 =
     2.0 * CDT_1P1_CRITICAL_TRIANGLE_COSMOLOGICAL_CONSTANT / 3.0;
 
 /// Calculates the 2D Regge Action for a given triangulation.
 ///
-/// The 2D Regge Action in CDT is given by:
+/// This crate uses the following simplex-count convention for its
+/// [Regge action](https://doi.org/10.1007/BF02733251):
 /// S = -κ₀ N₀ - κ₂ N₂ + λ N₁
 /// where:
 /// - N₀ = number of vertices (0-simplices)
@@ -77,6 +79,9 @@ pub fn compute_regge_action(
 }
 
 /// Evaluates the action after the couplings have established the finite-range invariant.
+///
+/// Each integer limb contributes a rounded product and its FMA residual using
+/// [Ogita, Rump, and Oishi, Algorithm 3.5](https://doi.org/10.1137/030601818).
 fn compute_regge_action_unchecked(
     vertices: usize,
     edges: usize,
@@ -116,8 +121,7 @@ fn compute_regge_action_unchecked(
     expansion[..length].iter().copied().sum()
 }
 
-/// Adds one term with Two-Sum / Grow-Expansion (Shewchuk, 1997, §2.4).
-/// <https://www.cs.cmu.edu/~quake/robust.html>
+/// Adds one term using [Two-Sum and Grow-Expansion as described by Shewchuk](https://doi.org/10.1007/PL00009321).
 ///
 /// Each addition retains its roundoff as a separate, smaller component. The
 /// validated absolute action bound prevents overflow. Integer limbs ensure
@@ -199,7 +203,7 @@ impl Default for ActionConfig {
     /// In pure 1+1 gravity the curvature/Newton term is topological at fixed
     /// topology. The defaults therefore leave the vertex and triangle couplings
     /// at zero and use the edge-count cosmological coupling that maps to the
-    /// standard 2D CDT critical value `λ_c = ln 2` for toroidal triangulations.
+    /// [critical triangle coupling](https://arxiv.org/pdf/hep-th/9805108#page=7) at unit temperature on a torus.
     fn default() -> Self {
         Self::from_validated_parts(0.0, 0.0, DEFAULT_CDT_1P1_EDGE_COSMOLOGICAL_CONSTANT)
     }
@@ -304,7 +308,8 @@ impl ActionConfig {
         self.cosmological_constant
     }
 
-    /// Calculates the action for given simplex counts.
+    /// Calculates the physical [Regge action](https://doi.org/10.1007/BF02733251)
+    /// in this crate's [simplex-count convention](compute_regge_action), plus any configured volume bias.
     ///
     /// Integer counts are retained exactly through product accumulation on
     /// supported 32-bit and 64-bit targets; the final action is rounded to `f64`.
@@ -328,6 +333,8 @@ impl ActionConfig {
     }
 
     /// Evaluates only the physical Regge action, excluding any explicit bias.
+    /// See [`compute_regge_action`] for the simplex counts and coupling convention, and
+    /// [Regge (1961)](https://doi.org/10.1007/BF02733251) for the piecewise-flat formulation.
     #[must_use]
     pub fn physical_action(&self, vertices: usize, edges: usize, triangles: usize) -> f64 {
         let action = compute_regge_action_unchecked(
@@ -432,6 +439,8 @@ fn validate_coupling(setting: ConfigurationSetting, value: f64) -> CdtResult<()>
 }
 
 /// Computes a conservative finite action bound for all `usize` count triples.
+/// The [interval filter](https://doi.org/10.1016/S0166-218X(00)00231-6) returns a certified upper bound.
+/// If the enclosure exceeds the finite arithmetic range, exact rationals resolve the overflow decision.
 fn maximum_action_magnitude(
     coupling_0: f64,
     coupling_2: f64,

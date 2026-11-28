@@ -1117,6 +1117,7 @@ impl CdtTriangulation<DelaunayBackend2D> {
     }
 
     /// Topology-aware variant of [`crate::cdt::foliation::classify_simplex`].
+    /// It applies the [two oriented CDT triangle types](https://arxiv.org/pdf/hep-th/9805108#page=4) across the periodic seam as well.
     fn classify_simplex_with_topology(&self, t0: u32, t1: u32, t2: u32) -> Option<SimplexType> {
         let mut dists = [
             self.time_step_distance(t0, t1),
@@ -1217,6 +1218,7 @@ impl CdtTriangulation<DelaunayBackend2D> {
     }
 
     /// Returns the causal classification of an edge from endpoint time labels.
+    /// The [1+1 CDT strip construction](https://arxiv.org/pdf/hep-th/9805108#page=4) distinguishes within-slice and between-slice edges.
     ///
     /// # Errors
     ///
@@ -1267,6 +1269,7 @@ impl CdtTriangulation<DelaunayBackend2D> {
     }
 
     /// Classifies a triangle as Up (2,1) or Down (1,2) from vertex time labels.
+    /// These are the two triangle orientations in the [1+1 CDT strip](https://arxiv.org/pdf/hep-th/9805108#page=4).
     ///
     /// # Errors
     ///
@@ -2004,6 +2007,8 @@ const fn slab_triangle_profile_count_overflow(slice: u32, value: u64) -> CdtErro
 const OPEN_BOUNDARY_TIME_COORDINATE_EPSILON: f64 = 1e-9;
 
 /// Assigns a finite coordinate to an equal-width band, including the top endpoint.
+/// The [interval filter](https://doi.org/10.1016/S0166-218X(00)00231-6) accepts an assignment when both endpoints
+/// select the same band. A straddled boundary triggers exact evaluation of the original coordinates.
 fn time_band(y: f64, min: f64, max: f64, slices: NonZeroU32) -> u32 {
     if y <= min {
         return 0;

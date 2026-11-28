@@ -13,13 +13,14 @@ The installed RRT package authenticates the artifact, signed crate, benchmark ar
 The [release guide](../docs/RELEASING.md) describes package verification, draft review and recovery.
 Tooling, notebooks and Semgrep share the root Python 3.15 environment. RRT's Semgrep extra supplies the supported range and compatibility overrides.
 The root manifest applies those overrides and requires a scanner wheel. The lock selects the exact version.
-`selected-actions.json` lists approved workflow and composite Actions. Zizmor and Semgrep check commit pins and readable version comments. See the
-[ownership catalog](../docs/dev/tooling-alignment.md#shared-tooling-retirement-catalog) for retained policy and upstream gaps.
+`selected-actions.json` lists approved workflow and composite Actions. Zizmor and Semgrep check commit pins and readable version comments.
+The [development guide](../docs/dev/DEVELOPING.md#github-actions-validation) describes the current checks. The
+[retirement catalog](../docs/dev/tooling-alignment.md#shared-tooling-retirement-catalog) records the original migration decisions.
 
 Bootstrap from the repository root:
 
 ```bash
-uv run --locked --only-group tooling research-repo-tools setup
+uv run --locked --managed-python --only-group tooling research-repo-tools setup
 just check
 just test-python
 ```
@@ -41,5 +42,5 @@ Use `just --list` for maintained commands and [the command guide](../docs/dev/DE
 Changelog, release metadata, coverage, dependency/tool updates, notebooks, Semgrep fixtures, and performance evidence all use shared APIs.
 CDT-specific workloads and output expectations live in `benches/`, `examples/`, `notebooks/`, and `tooling/`.
 
-The owner chose to retire historical performance reports and legacy formats during the September 2026 migration.
-[Performance testing](../docs/BENCHMARKING.md) describes the fresh baseline workflow and absolute timing tables.
+[Performance testing](../docs/BENCHMARKING.md) describes local baseline measurements and the release series behind the
+[current timing report](../docs/performance/current.md).

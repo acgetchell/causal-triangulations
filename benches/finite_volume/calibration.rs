@@ -22,6 +22,8 @@ pub const HOLDOUT: usize = HOLDOUT_TRIALS as usize;
 const REPLICAS: u16 = 199;
 const HOLD: u32 = 4;
 
+/// Sums the [binomial probability mass](https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm)
+/// from the observed rejection count through 100 under a null rejection probability of 1/20.
 fn binomial_upper(rejections: usize) -> BigRational {
     // Under Binomial(100, 1/20), mass[k] has denominator 20^100.
     // Consecutive integer numerators follow the binomial recurrence.
@@ -37,6 +39,8 @@ fn binomial_upper(rejections: usize) -> BigRational {
     BigRational::new(tail, BigInt::from(20).pow(trials))
 }
 
+/// Applies the one-sided [binomial tail](https://itl.nist.gov/div898/handbook/eda/section3/eda366i.htm)
+/// at the benchmark's prespecified 0.01 cutoff.
 pub fn error_rate_acceptable(count: usize) -> bool {
     binomial_upper(count) >= BigRational::new(1.into(), 100.into())
 }
@@ -75,6 +79,8 @@ impl<'a> Generator<'a> {
             condition: c,
         })
     }
+    /// Draws oracle profiles by [discrete inversion](https://doi.org/10.1007/978-1-4613-8643-8_3)
+    /// on integer cumulative weights. The run of held rows and optional extra flat profiles are synthetic controls.
     pub fn blocks(&self, rng: &mut Xoshiro256PlusPlus, biased: bool) -> Blocks {
         let mut blocks = Vec::with_capacity(8);
         for _ in 0..8 {
@@ -260,6 +266,8 @@ impl Panel {
     }
 }
 
+/// Applies a [plus-one Monte Carlo rank](https://doi.org/10.2202/1544-6115.1585) to the lower tail.
+/// This benchmark first rounds to its calibration grid and includes ties.
 fn rank(raw: PValue, training: &[PValue]) -> PValue {
     let rounded = raw.round_up_to_grid(REPLICAS + 1);
     let at_or_below = training.iter().map(|&p| u16::from(p <= rounded)).sum();

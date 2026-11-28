@@ -4,13 +4,14 @@ CDT keeps its performance workloads in `benches/` and delegates measurement orch
 `research-repo-tools`. The September 2026 tooling migration deliberately retires historical reports and legacy formats. New measurements form a fresh series;
 old GitHub Release assets remain remote historical records and are not selected by the new recipes.
 
-Run `cargo bench --locked --bench finite_volume` for the scientific comparison with the exact 1+1 transfer-matrix distribution.
-The target is opt-in. To inspect its four decisions or to rescore existing traces, see the
-[finite-volume results](finite-volume-validation.md#results) and [reproduction instructions](finite-volume-validation.md#reproducing-the-results).
+Run `cargo bench --locked --bench finite_volume` to collect 32 chains and score them against the exact 1+1 transfer-matrix distribution.
+The [reproduction guide](finite-volume-validation.md#reproducing-the-results) shows how to compare your estimates with the published results and
+repeat the analysis on your saved traces.
 
 ## Local baseline and comparison
 
-Run on the same quiet host, with the same toolchain and workload:
+Run `just bench-latest` to collect Criterion timings on your machine after the integration and physics checks. To compare two revisions,
+run these commands on the same quiet host with the same toolchain and workload:
 
 ```bash
 just bench-save-baseline last

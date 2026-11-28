@@ -102,7 +102,7 @@ impl Slab {
 ///
 /// [`crate::CdtTarget`] gives the marked representatives weight proportional
 /// to the Boltzmann factor divided by the product of their loop lengths.
-/// Forgetting the origins gives the inverse-automorphism reference weight.
+/// Forgetting the origins gives the [inverse-automorphism weight of Eq. (4)](https://arxiv.org/html/2310.16744v1#S1.SS3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IntrinsicCdtTriangulation {
     slabs: Arc<[Slab]>,
@@ -112,6 +112,8 @@ pub struct IntrinsicCdtTriangulation {
 impl IntrinsicCdtTriangulation {
     /// Constructs a torus with the specified loop lengths and evenly distributed
     /// Down triangles in each slab. The last slab meets the first slice.
+    /// The [one-step strip construction](https://arxiv.org/pdf/hep-th/9805108#page=4) fixes the two triangle counts.
+    /// Their even spacing and the choice of aligned origins define this crate's initial state.
     ///
     /// # Errors
     ///
@@ -218,6 +220,8 @@ fn checked_vertex_count(
 
 /// Assigns one occurrence to every spoke in the cyclic walk. Only its final
 /// spoke reconnects to the first by identity, even if endpoints repeat sooner.
+/// Each slab joins two spatial circles with the Up and Down triangles of the
+/// [1+1 CDT construction](https://arxiv.org/pdf/hep-th/9805108#page=4).
 fn build_gluing(slabs: &[Slab]) -> Result<IntrinsicGluing, IntrinsicCdtError> {
     let vertices = checked_vertex_count(slabs.iter().map(|slab| slab.down_after_up.len()))?;
     let mut draft = GluingDraft::new(vertices);
@@ -350,6 +354,8 @@ fn split_multiplicity(outgoing: &[usize], incoming: &Slab, edge: usize, run: usi
 }
 
 /// Realizes one edit and returns its multiplicity in both directions.
+/// These are the [2D CDT add, delete, and flip moves](https://arxiv.org/html/2310.16744v1#S2.SS2)
+/// expressed in this crate's marked slab encoding.
 /// A rejected collapse leaves the offered-site denominator intact.
 fn apply_site(slabs: &mut [Slab], site: Site) -> Option<usize> {
     match site {
@@ -477,6 +483,7 @@ impl IntrinsicCdtPlan {
     }
 
     /// Returns `log q(source | proposed) - log q(proposed | source)`.
+    /// This is [Hastings' proposal correction](https://doi.org/10.1093/biomet/57.1.97) for the marked endpoints.
     ///
     /// The correction is negative infinity when the source cannot be proposed
     /// from the destination.
@@ -566,6 +573,7 @@ impl IntrinsicCdtProposal {
     }
 
     /// Scores the sampled atom using the two complete endpoint site sets.
+    /// Their total transition probabilities enter [Hastings' acceptance rule](https://doi.org/10.1093/biomet/57.1.97).
     fn plan_selected_site(
         &self,
         state: &IntrinsicCdtTriangulation,
