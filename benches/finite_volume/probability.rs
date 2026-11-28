@@ -13,9 +13,10 @@ impl PValue {
     pub const ZERO: Self = Self(Ratio::new_raw(0, 1));
     pub const ALPHA: Self = Self(Ratio::new_raw(1, 20));
 
-    /// The observed statistic adds one to both the exceedance count and the reference size.
-    /// This is the [plus-one Monte Carlo rank](https://doi.org/10.2202/1544-6115.1585).
-    /// Here the reference statistics come from a block bootstrap.
+    /// Computes the [plus-one Monte Carlo rank](https://doi.org/10.2202/1544-6115.1585)
+    /// by adding one to both the tail count and the reference size. The block bootstrap
+    /// counts deviances at or above the observed deviance. Calibration counts training
+    /// p-values at or below the observed p-value rounded up to the calibration grid.
     pub fn empirical(exceedances: u16, replicas: u16) -> Self {
         Self(Ratio::new(
             u32::from(exceedances) + 1,
