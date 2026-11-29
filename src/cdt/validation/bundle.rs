@@ -3,8 +3,8 @@
 //! Artifact serialization, completion and integrity verification.
 
 use super::{
-    CONTRACT_VERSION, Configuration, IntrinsicCdtTriangulation, ValidationError, check_contract,
-    decode_object, deserialize_object,
+    CONTRACT_VERSION, Configuration, ContractProbe, IntrinsicCdtTriangulation, ValidationError,
+    check_contract, decode_object, deserialize_object,
 };
 use crate::cdt::metropolis::intrinsic::MINIMUM_LOOP_LENGTH;
 use serde::{Deserialize, Serialize};
@@ -47,8 +47,7 @@ struct Metadata {
 }
 
 #[derive(Deserialize)]
-struct MetadataVersion {
-    contract_version: String,
+struct ArtifactVersion {
     artifact_schema_version: u32,
 }
 
@@ -309,8 +308,9 @@ pub fn verify(directory: &Path) -> Result<(), ValidationError> {
             "metadata.json must use LF line endings and end with LF".to_owned(),
         ));
     }
-    let version: MetadataVersion = decode_object(&raw_metadata)?;
-    check_contract(&version.contract_version)?;
+    let contract: ContractProbe = decode_object(&raw_metadata)?;
+    check_contract(&contract.contract_version)?;
+    let version: ArtifactVersion = decode_object(&raw_metadata)?;
     if version.artifact_schema_version != ARTIFACT_SCHEMA_VERSION {
         return Err(ValidationError::Schema(format!(
             "expected artifact schema {ARTIFACT_SCHEMA_VERSION}, received {}",
@@ -359,7 +359,7 @@ pub fn verify(directory: &Path) -> Result<(), ValidationError> {
     verify_traces(directory, &metadata, steps)
 }
 
-/// Checks both schedules together so self-loops cannot change the profile.
+/// Each accepted move can change at most one indexed loop length by one.
 fn verify_traces(directory: &Path, metadata: &Metadata, steps: u32) -> Result<(), ValidationError> {
     let config = &metadata.configuration;
     let mut transitions = TraceReader::new(directory, TRANSITIONS)?;
@@ -373,10 +373,10 @@ fn verify_traces(directory: &Path, metadata: &Metadata, steps: u32) -> Result<()
     // and field names. The checked starting volume bounds the number of slices.
     let measurement_bytes = 160 + 21 * config.time_slices as u64;
     let mut previous = config.initial_spatial_loop_lengths.clone();
-    let mut accepted_since_measurement = false;
+    let mut accepted_since_measurement = 0_usize;
     for step in 1..=steps {
         match transitions.line(2)? {
-            b"A\n" => accepted_since_measurement = true,
+            b"A\n" => accepted_since_measurement += 1,
             b"R\n" | b"N\n" => (),
             _ => {
                 return Err(ValidationError::Bundle(format!(
@@ -387,13 +387,20 @@ fn verify_traces(directory: &Path, metadata: &Metadata, steps: u32) -> Result<()
         if config.measurement_due(step) {
             let row: Measurement = decode_object(measurements.line(measurement_bytes)?)?;
             row.validate(step, config.time_slices)?;
-            if !accepted_since_measurement && row.spatial_loop_lengths != previous {
+            let remaining = row
+                .spatial_loop_lengths
+                .iter()
+                .zip(&previous)
+                .try_fold(accepted_since_measurement, |remaining, (&new, &old)| {
+                    remaining.checked_sub(new.abs_diff(old))
+                });
+            if remaining.is_none() {
                 return Err(ValidationError::Bundle(format!(
-                    "profile changed without an accepted proposal at step {step}"
+                    "profile changed by more than the {accepted_since_measurement} accepted moves allow at step {step}"
                 )));
             }
             previous = row.spatial_loop_lengths;
-            accepted_since_measurement = false;
+            accepted_since_measurement = 0;
         }
     }
     transitions.finish(&metadata.transitions_sha256)?;

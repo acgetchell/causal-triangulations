@@ -120,7 +120,8 @@ human-readable `message`. A failed transition also reports `step`.
 | 5 | `incompatible_schema` |
 
 Verify before using a bundle. Verification checks schema, configuration, digests, transition count, cadence, and the torus count identities.
-It also checks that each interval with zero accepted proposals preserves the previous profile.
+Between measurements, the sum of the absolute changes in loop lengths can be at most the number of accepted proposals. The verifier checks
+the first measurement against the initial profile and includes accepted warmup moves in that interval.
 The verifier accepts horizontal JSON whitespace in measurement rows as long as each row fits within `160 + 21 * time_slices` bytes, including LF.
 A killed process or failed write can leave partial files without `metadata.json`. Restart into a new directory. Existing directories are rejected.
 

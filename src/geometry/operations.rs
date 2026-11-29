@@ -139,6 +139,24 @@ where
         .collect())
 }
 
+/// Takes each edge handle on a boundary facet once, even when facets share it.
+fn edges_on_facets<V: Clone + Eq + Hash, E>(
+    facets: &[Vec<V>],
+    mut edges: HashMap<UnorderedPair<V>, E>,
+) -> Vec<E> {
+    let mut boundary = Vec::new();
+    for facet in facets {
+        for (index, first) in facet.iter().enumerate() {
+            for second in &facet[index + 1..] {
+                if let Some(edge) = edges.remove(&UnorderedPair(first.clone(), second.clone())) {
+                    boundary.push(edge);
+                }
+            }
+        }
+    }
+    boundary
+}
+
 /// Common utility operations for triangulations.
 ///
 /// Handle capabilities are constrained on individual operations so every
@@ -159,9 +177,10 @@ where
 /// }
 /// ```
 pub trait TriangulationOps: TriangulationQuery {
-    /// Compute the convex hull of the triangulation.
+    /// Finds the vertices on the boundary of the triangulation.
     ///
-    /// Returns the set of vertices that lie on the boundary (convex hull) of the triangulation.
+    /// For a triangulation of a convex domain these are its hull boundary vertices.
+    /// A nonconvex domain can also have boundary vertices inside its convex hull.
     /// This legacy best-effort operation skips failed face queries, so incomplete
     /// results do not establish the hull of the full complex. Use [`Self::try_convex_hull`]
     /// to propagate query failures.
@@ -245,7 +264,6 @@ pub trait TriangulationOps: TriangulationQuery {
     fn boundary_edges(&self) -> Vec<Self::EdgeHandle>
     where
         Self::VertexHandle: Clone + Eq + Hash,
-        Self::EdgeHandle: Clone + Eq + Hash,
     {
         // Build a lookup from an (unordered) vertex pair to the corresponding edge handle.
         let mut edge_by_vertices: HashMap<UnorderedPair<Self::VertexHandle>, Self::EdgeHandle> =
@@ -262,22 +280,7 @@ pub trait TriangulationOps: TriangulationQuery {
             }
         }
 
-        // Collect all edges that lie on any boundary facet.
-        let mut boundary: HashSet<Self::EdgeHandle> = HashSet::new();
-
-        for facet in boundary_facets(self) {
-            // For a facet with k vertices, include all k-choose-2 edges on that facet.
-            for i in 0..facet.len() {
-                for j in (i + 1)..facet.len() {
-                    let key = UnorderedPair(facet[i].clone(), facet[j].clone());
-                    if let Some(edge) = edge_by_vertices.get(&key) {
-                        boundary.insert(edge.clone());
-                    }
-                }
-            }
-        }
-
-        boundary.into_iter().collect()
+        edges_on_facets(&boundary_facets(self), edge_by_vertices)
     }
 
     /// Computes boundary edges while propagating all face and endpoint query errors.
@@ -297,7 +300,6 @@ pub trait TriangulationOps: TriangulationQuery {
     fn try_boundary_edges(&self) -> Result<Vec<Self::EdgeHandle>, Self::Error>
     where
         Self::VertexHandle: Clone + Eq + Hash,
-        Self::EdgeHandle: Clone + Eq + Hash,
     {
         let facets = boundary_facets_with_policy(self, ControlFlow::Break)?;
         let mut by_vertices = HashMap::new();
@@ -305,19 +307,7 @@ pub trait TriangulationOps: TriangulationQuery {
             let (a, b) = self.edge_endpoints(&edge)?;
             by_vertices.insert(UnorderedPair(a, b), edge);
         }
-        let mut boundary = HashSet::new();
-        for facet in facets {
-            for i in 0..facet.len() {
-                for j in (i + 1)..facet.len() {
-                    if let Some(edge) =
-                        by_vertices.get(&UnorderedPair(facet[i].clone(), facet[j].clone()))
-                    {
-                        boundary.insert(edge.clone());
-                    }
-                }
-            }
-        }
-        Ok(boundary.into_iter().collect())
+        Ok(edges_on_facets(&facets, by_vertices))
     }
 }
 

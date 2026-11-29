@@ -4,83 +4,8 @@
     reason = "transitive dependencies currently resolve several shared crate versions"
 )]
 #![warn(missing_docs)]
-
-//! Causal Dynamical Triangulations library for quantum gravity simulations.
-//!
-//! This library implements Causal Dynamical Triangulations (CDT) in 2D, providing
-//! the necessary tools for Monte Carlo simulations of discrete spacetime geometries.
-//!
-//! # Key Features
-//!
-//! - Geometry construction, local edits, and validation through the Delaunay backend
-//! - 2D Regge Action calculation for CDT
-//! - Foliated 2D triangulation construction and validation
-//! - Foliation-aware 2D moves backed by bistellar flips
-//! - Metropolis-Hastings sampling on embedded triangulations and intrinsic periodic states
-//! - Slab-triangle profiles and finite-graph effective dimensional observables
-//!   for CDT analysis
-//! - Trace CSV/JSON simulation output and resumable serde-backed CDT/MCMC checkpoints
-//!
-//! The crate root re-exports the most common construction, simulation,
-//! observable, and error types. Focused preludes under [`prelude`] provide
-//! smaller import surfaces for documentation, examples, integration tests, and
-//! benchmarks.
-//!
-//! # Feature flags
-//!
-//! - `cli` (default) builds the `cdt` simulation binary, the `cdt-validation` chain runner,
-//!   CLI parsing APIs, and the Rust validation bundle API in `prelude::simulation::validation`.
-//! - `slow-tests` enables the repository's large toroidal checkpoint stress test.
-//!
-//! # Sampling interfaces
-//!
-//! Use [`MetropolisAlgorithm`] for embedded strips and tori with result and
-//! checkpoint support. Use [`IntrinsicCdtTriangulation`] with
-//! [`IntrinsicCdtProposal`] and [`CdtTarget`] for coordinate-independent periodic
-//! sampling through [`prelude::simulation::Chain::step_delayed`].
-//!
-//! # Checkpointing
-//!
-//! Embedded simulation continuation uses the versioned, CDT-owned
-//! [`CdtMcmcCheckpoint`] JSON format. Version 5 stores each transition once and
-//! embeds Delaunay's exact Level 4 geometry snapshot alongside CDT chain
-//! accounting, telemetry, elapsed time, and both RNG streams. Restoration
-//! rebuilds transient caches and validates geometry and CDT invariants before
-//! use. Older checkpoint formats are unsupported.
-//! Direct Serde serialization of a standalone [`CdtTriangulation2D`] shares the
-//! geometry snapshot format but does not store the sampler state needed to resume.
-//!
-//! ```
-//! use causal_triangulations::prelude::simulation::*;
-//!
-//! fn main() -> CdtResult<()> {
-//!     let checkpoint = MetropolisAlgorithm::new(
-//!         MetropolisConfig::new(1.0, 1, 0, 1)?.with_seed(13),
-//!         ActionConfig::default(),
-//!     )
-//!     .run_to_checkpoint(CdtTriangulation::from_cdt_strip(4, 3)?)?;
-//!     let json = checkpoint.to_json()?;
-//!     let restored = CdtMcmcCheckpoint::from_json(&json)?;
-//!     assert_eq!(CdtMcmcCheckpoint::FORMAT_VERSION, 5);
-//!     assert_eq!(restored.current_step().get(), 1);
-//!     Ok(())
-//! }
-//! ```
-//!
-//! # Example
-//!
-//! ```
-//! use causal_triangulations::prelude::triangulation::CdtTriangulation;
-//! use causal_triangulations::prelude::errors::CdtResult;
-//!
-//! fn main() -> CdtResult<()> {
-//!     let tri = CdtTriangulation::from_toroidal_cdt(4, 3)?;
-//!     assert_eq!(tri.vertex_count(), 12);
-//!     assert!(tri.validate_topology().is_ok());
-//!     assert!(tri.validate_foliation().is_ok());
-//!     Ok(())
-//! }
-//! ```
+#![cfg_attr(any(doc, doctest), doc = include_str!("../README.md"))]
+#![cfg_attr(not(any(doc, doctest)), doc = env!("CARGO_PKG_DESCRIPTION"))]
 
 // Module declarations (avoiding mod.rs files)
 // The standalone benchmark imports the library by its package name. Its bounded tests reuse that same source here.

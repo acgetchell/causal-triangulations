@@ -20,6 +20,7 @@ use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::num::TryFromIntError;
 use std::path::Path;
+use std::thread::{self, ScopedJoinHandle};
 use thiserror::Error;
 
 pub type Profile = Vec<u32>;
@@ -445,12 +446,24 @@ impl Condition {
     }
 }
 
+/// Joins every worker before propagating the first failure in seed order.
+/// Otherwise a later, unjoined panic escapes the thread scope.
+pub(super) fn join_workers<T>(
+    workers: Vec<ScopedJoinHandle<'_, Result<T, Error>>>,
+) -> Result<Vec<T>, Error> {
+    let outcomes: Vec<_> = workers
+        .into_iter()
+        .map(|worker| worker.join().unwrap_or(Err(Error::Worker)))
+        .collect();
+    outcomes.into_iter().collect()
+}
+
 pub fn acquire(condition: Condition, path: &Path) -> Result<(), Error> {
     let reachable = reachability(condition)?;
     let fixing = VolumeFixing::quadratic_triangles(condition.triangles, STRENGTH)?;
     let action = ActionConfig::default().with_volume_fixing(Some(fixing))?;
     let target = CdtTarget::new(action.clone(), 1.0)?;
-    let runs = std::thread::scope(|scope| {
+    let runs = thread::scope(|scope| {
         let mut workers = Vec::new();
         for (slot, seed) in (condition.first_seed..condition.first_seed + 8).enumerate() {
             let target_ref = &target;
@@ -464,10 +477,7 @@ pub fn acquire(condition: Condition, path: &Path) -> Result<(), Error> {
                 )
             }));
         }
-        workers
-            .into_iter()
-            .map(|worker| worker.join().map_err(|_| Error::Worker)?)
-            .collect::<Result<Vec<_>, Error>>()
+        join_workers(workers)
     })?;
     eprintln!(
         "{}: collected all eight chains; computing full-cadence diagnostics",

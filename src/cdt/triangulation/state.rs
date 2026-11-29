@@ -1364,12 +1364,8 @@ impl<B: TriangulationQuery> CdtTriangulation<B> {
     pub fn validate_topology(&self) -> CdtResult<()> {
         self.validate_metadata()?;
 
-        let vertices = self.geometry.vertex_count() as i128;
-        let edges = self.edge_count() as i128;
-        let faces = self.geometry.face_count() as i128;
-        let euler_char = vertices - edges + faces;
-
         if self.dimension() == 2 {
+            let euler_char = self.geometry.euler_characteristic();
             let expected = match self.metadata.topology {
                 // Open-boundary CDT is a connected planar strip with χ=1.
                 CdtTopology::OpenBoundary => [1].as_slice(),
@@ -1978,7 +1974,7 @@ mod tests {
 
         assert!(
             triangulation.geometry().is_valid(),
-            "Validation should succeed for closed triangulation"
+            "The seeded planar disk should be structurally valid"
         );
         assert_eq!(triangulation.vertex_count(), 5);
         assert_eq!(triangulation.edge_count(), 8);
