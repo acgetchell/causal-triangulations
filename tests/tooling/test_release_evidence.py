@@ -27,6 +27,7 @@ SHA = "a" * 40
 REPOSITORY = "acgetchell/causal-triangulations"
 VERSION = "0.2.0"
 CRATE = f"causal-triangulations-{VERSION}.crate"
+RECOVERY_TAG = "v-publish-recovery-0.2.0"
 
 
 def test_registry_approval_contract() -> None:
@@ -42,10 +43,24 @@ def test_registry_approval_contract() -> None:
     event_job, required = script["EVENT_GATE"].required_steps[0]
     assert set(required) <= {step.get("name") for step in jobs[event_job]["steps"]}
     publish = jobs["publish"]
+    assert f"github.ref == 'refs/tags/{RECOVERY_TAG}' && inputs.tag == 'v0.2.0'" in jobs["verify"]["if"]
+    assert workflow["env"]["REGISTRY_SOURCE_SHA"] == (
+        "${{ github.ref == 'refs/tags/v-publish-recovery-0.2.0' && '745811bf38130790b40812e77a7c400e6a32516a' || github.sha }}"
+    )
+    prepare = yaml.safe_load((ROOT / ".github/workflows/prepare-release.yml").read_bytes())
+    assert prepare.get("on", prepare.get(True))["push"]["tags"] == ["v*", f"!{RECOVERY_TAG}"]
+    for job in (jobs["verify"], publish):
+        assert job["defaults"]["run"]["working-directory"] == "source"
+        checkouts = {step["with"]["path"]: step["with"]["ref"] for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@")}
+        assert checkouts == {"publisher": "${{ github.sha }}", "source": "${{ env.REGISTRY_SOURCE_SHA }}"}
     assert publish["environment"] == "crates-io"
     assert publish["needs"] == "verify"
     assert publish["permissions"] == {**jobs["verify"]["permissions"], "id-token": "write"}
     recheck, auth, upload, observe = publish["steps"][-4:]
+    review = next(step for step in jobs["verify"]["steps"] if step.get("id") == "review")
+    assert 'just --justfile "$GITHUB_WORKSPACE/publisher/justfile" --working-directory "$PWD" _registry-candidate' in review["run"]
+    assert "src=$GITHUB_WORKSPACE/publisher,dst=/publisher,readonly" in recheck["run"]
+    assert 'just --justfile /publisher/justfile --working-directory "$PWD" _registry-candidate' in recheck["run"]
     assert "docker run" in recheck["run"]
     assert "--env GH_TOKEN" in recheck["run"]
     assert "ACTIONS_ID_TOKEN" not in recheck["run"]
@@ -54,6 +69,8 @@ def test_registry_approval_contract() -> None:
     assert upload["env"] == {"CARGO_REGISTRY_TOKEN": "${{ steps.auth.outputs.token }}"}
     assert upload["run"].split()[-8:] == ["cargo", "publish", "--locked", "--no-verify", "--package", "causal-triangulations", "--registry", "crates-io"]
     assert "--env CARGO_REGISTRY_TOKEN" in upload["run"]
+    assert "src=$GITHUB_WORKSPACE/source,dst=/source,readonly" in upload["run"]
+    assert "/publisher" not in upload["run"]
     assert upload["continue-on-error"] is True
     assert sum(step["timeout-minutes"] for step in publish["steps"][:-1]) + observe["timeout-minutes"] <= publish["timeout-minutes"]
     assert observe["if"] == "${{ !cancelled() && steps.auth.outcome == 'success' }}"
@@ -111,7 +128,7 @@ def test_upload_refuses_to_redispatch_existing_attempt(tmp_path: Path, monkeypat
     draft.mkdir(parents=True)
     (draft / "target.json").write_bytes(serialize_release_target(ReleaseTarget(REPOSITORY, tag, 7, SHA)))
     provider = tmp_path / "gh"
-    result = [{"workflow_runs": [{"display_title": f"Publish {tag} to crates.io", "html_url": "https://example.invalid/run/17"}]}]
+    result = [{"total_count": 1, "workflow_runs": [{"id": 17, "display_title": f"Publish {tag} to crates.io", "html_url": "https://example.invalid/run/17"}]}]
     provider.write_text(
         '#!/usr/bin/env bash\nset -eu\nprintf "%s\\n" "$1" >> "$TRACE"\n[[ "$1" == api ]]\nprintf "%s\\n" "$PROVIDER"\n',
         encoding="utf-8",
@@ -147,7 +164,7 @@ def _set_dispatch_responses(scenario: str, tag: str, monkeypatch: pytest.MonkeyP
     """Serve the two-attempt history and release receipt for the selected scenario."""
     run = {"id": 19, "display_title": f"Publish {tag} to crates.io", "run_attempt": 2, "status": "in_progress" if scenario == "active" else "completed"}
     previous = [] if scenario == "first-dispatch" else [{**run, "conclusion": "failure"}]
-    monkeypatch.setenv("PRIOR", json.dumps([{"workflow_runs": previous}]))
+    monkeypatch.setenv("PRIOR", json.dumps([{"total_count": len(previous) + int(scenario == "incomplete"), "workflow_runs": previous}]))
     for attempt in (1, 2):
         job = {"run_id": 19, "run_attempt": attempt, "status": "completed"}
         publish = "success" if scenario == "previous-upload" and attempt == 1 else "skipped"
@@ -159,10 +176,29 @@ def _set_dispatch_responses(scenario: str, tag: str, monkeypatch: pytest.MonkeyP
     monkeypatch.setenv("ARTIFACT", json.dumps([{"artifacts": [artifact]}]))
 
 
-@pytest.mark.parametrize("scenario", ["first-dispatch", "verified", "wrong-run", "active", "previous-upload", "registry-present"])
+def _registry_upload_args(scenario: str, tag: str, tmp_path: Path) -> list[str]:
+    """Resolve the separately tagged workflow and original source in the recovery scenario."""
+    publisher_commit = "d" * 40 if scenario == "recovery-tag" else SHA
+    args = ["--set", "_commit", publisher_commit, "--set", "_release_tools", "gh", "release-upload", tag]
+    if scenario != "first-dispatch":
+        args.append("18" if scenario == "wrong-run" else "19")
+    if scenario == "recovery-tag":
+        args.append(RECOVERY_TAG)
+        git = tmp_path / "git"
+        git.write_text(
+            f'#!/bin/sh\ncase "$*" in\n"rev-parse --verify refs/tags/{RECOVERY_TAG}^{{commit}}") echo {publisher_commit};;\n'
+            f'"rev-parse --verify refs/tags/{tag}^{{commit}}") echo {SHA};;\n*) exit 1;;\nesac\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        git.chmod(0o755)
+    return args
+
+
+@pytest.mark.parametrize("scenario", ["first-dispatch", "verified", "recovery-tag", "incomplete", "wrong-run", "active", "previous-upload", "registry-present"])
 def test_corrected_upload_checks_every_attempt_and_registry(scenario: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Only a reviewed transfer whose previous attempts stopped before publication can be dispatched again."""
-    tag = f"v{VERSION}"
+    tag = "v0.3.0" if scenario == "first-dispatch" else f"v{VERSION}"
     owner = tmp_path / "release owner"
     transfer = _reviewed_registry_transfer(owner, tag)
     _set_dispatch_responses(scenario, tag, monkeypatch)
@@ -198,27 +234,25 @@ esac
     monkeypatch.setenv("DISPATCH", dispatch.as_posix())
     monkeypatch.setenv("CDT_RELEASE_OWNER", owner.as_posix())
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
-    args = ["--set", "_commit", SHA, "--set", "_release_tools", "gh", "release-upload", tag]
-    if scenario != "first-dispatch":
-        args.append("18" if scenario == "wrong-run" else "19")
-    result = run_safe_command("just", args, cwd=ROOT, check=False)
+    result = run_safe_command("just", _registry_upload_args(scenario, tag, tmp_path), cwd=ROOT, check=False)
     actions = f"repos/{REPOSITORY}/actions"
     runs = f"{actions}/workflows/publish-crates.yml/runs"
-    expected_calls = [f"{runs}?event=workflow_dispatch&head_sha={SHA}&per_page=100"]
-    for attempt in {"verified": (1, 2), "registry-present": (1, 2), "previous-upload": (1,)}.get(scenario, ()):
+    history = "event=workflow_dispatch" if tag == "v0.2.0" else f"event=workflow_dispatch&head_sha={SHA}"
+    expected_calls = [f"{runs}?{history}&per_page=100"]
+    for attempt in {"verified": (1, 2), "recovery-tag": (1, 2), "registry-present": (1, 2), "previous-upload": (1,)}.get(scenario, ()):
         expected_calls.append(f"{actions}/runs/19/attempts/{attempt}/jobs?per_page=100")
-    if scenario in {"verified", "registry-present"}:
+    if scenario in {"verified", "recovery-tag", "registry-present"}:
         expected_calls.append("release")
-    if scenario in {"first-dispatch", "verified"}:
+    if scenario in {"first-dispatch", "verified", "recovery-tag"}:
         assert result.returncode == 0, result.stderr
         expected_calls.extend([f"{runs}?event=release&head_sha={SHA}&per_page=100", f"{actions}/runs/17/artifacts?per_page=100", "workflow"])
     assert calls.read_text(encoding="utf-8").splitlines() == expected_calls
-    if scenario in {"verified", "registry-present"}:
+    if scenario in {"verified", "recovery-tag", "registry-present"}:
         assert registry.is_file(), result.stderr
         assert registry.read_text(encoding="utf-8") == f"release registry {tag} --expect absent"
     else:
         assert not registry.exists()
-    if scenario in {"first-dispatch", "verified"}:
+    if scenario in {"first-dispatch", "verified", "recovery-tag"}:
         args = dispatch.read_text(encoding="utf-8").splitlines()
         assert args[:-1] == [
             "workflow",
@@ -227,7 +261,7 @@ esac
             "--repo",
             REPOSITORY,
             "--ref",
-            tag,
+            RECOVERY_TAG if scenario == "recovery-tag" else tag,
             "-f",
             f"tag={tag}",
             "-F",
@@ -370,6 +404,8 @@ def test_registry_candidate_rejects_changed_dispatch_before_remote_io(change: st
         "full-tag-path",
         "wrong-path-ref",
         "wrong-workflow",
+        "wrong-workflow-name",
+        "wrong-title",
         "branch",
         "attempt",
         "boolean-attempt",
@@ -385,6 +421,9 @@ def test_registry_dispatch_authenticates_published_event(change: str, tmp_path: 
     tag = f"v{VERSION}"
     repo = {"id": 9, "full_name": REPOSITORY}
     workflow = {"id": 8, "path": ".github/workflows/publish-crates.yml", "name": "Publish to crates.io", "state": "active"}
+    if change == "wrong-workflow-name":
+        workflow["name"] = "Other workflow"
+    title = f"Verify published release {tag} (release 7)"
     run = {
         "id": 17,
         "run_attempt": 2 if change == "attempt" else 1,
@@ -399,11 +438,11 @@ def test_registry_dispatch_authenticates_published_event(change: str, tmp_path: 
             "wrong-path-ref": f"{workflow['path']}@main",
             "wrong-workflow": f".github/workflows/unrelated.yml@refs/tags/{tag}",
         }.get(change, workflow["path"]),
-        "name": workflow["name"],
+        "name": title,
         "event": "release",
         "status": "completed",
         "conclusion": "success",
-        "display_title": f"Verify published release {tag} (release 7)",
+        "display_title": "Other release" if change == "wrong-title" else title,
     }
     artifact = {
         "id": 22 if change == "artifact" else 21,
@@ -468,7 +507,7 @@ def test_registry_dispatch_authenticates_published_event(change: str, tmp_path: 
     if change in {"none", "short-tag-path", "full-tag-path"}:
         assert verify(proof, tag, SHA, 7, tmp_path) == receipt
     else:
-        with pytest.raises(ValueError, match=r"selection|artifact|receipt"):
+        with pytest.raises(ValueError, match=r"selection|artifact|receipt|unexpected publisher workflow"):
             verify(proof, tag, SHA, 7, tmp_path)
 
 

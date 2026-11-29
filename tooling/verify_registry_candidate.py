@@ -105,7 +105,6 @@ def published_run(proof: RegistryProof, tag: str, commit: str, release_id: int) 
         "id": proof.run,
         "run_attempt": proof.attempt,
         "workflow_id": workflow["id"],
-        "name": EVENT_GATE.workflow_name,
         "display_title": f"Verify published release {tag} (release {release_id})",
         "event": "release",
         "head_branch": tag,
@@ -114,7 +113,7 @@ def published_run(proof: RegistryProof, tag: str, commit: str, release_id: int) 
         "conclusion": "success",
     }
     require(type(workflow["id"]) is int and workflow["id"] > 0, "invalid publisher workflow ID")
-    require(matches_fields(workflow, {"path": WORKFLOW, "state": "active"}), "unexpected publisher workflow")
+    require(matches_fields(workflow, {"name": EVENT_GATE.workflow_name, "path": WORKFLOW, "state": "active"}), "unexpected publisher workflow")
     require(matches_fields(run, expected), "published event selection changed")
     require(run.get("path") in (WORKFLOW, f"{WORKFLOW}@{tag}", f"{WORKFLOW}@refs/tags/{tag}"), "published event workflow selection changed")
     require(all(run[key]["full_name"] == REPOSITORY for key in ("repository", "head_repository")), "unexpected event repository")

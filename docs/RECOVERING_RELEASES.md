@@ -322,6 +322,25 @@ If the original upload has stopped and you independently confirm registry absenc
 [deployment approval](RELEASING.md#6-dispatch-and-approve-publishing-to-cratesio). An unexpected checksum or conflicting release identity requires
 maintainer reconciliation.
 
+### Use the corrected publisher for v0.2.0
+
+The original [registry dispatch](https://github.com/acgetchell/causal-triangulations/actions/runs/46211372116) stopped in verification before approval.
+Its verifier compared the event-specific run name with the static workflow name. Rerunning that dispatch would execute the same verifier.
+
+After the publisher fix merges into protected `main`, check out the reviewed merge commit. From that checkout, tag the corrected workflow and dispatch it
+with the original v0.2.0 transfer. The recovery tag is excluded from draft preparation.
+
+```bash
+git tag -a v-publish-recovery-0.2.0 -m "Recover crates.io publication for v0.2.0"
+git push origin refs/tags/v-publish-recovery-0.2.0
+just release-upload v0.2.0 46211372116 v-publish-recovery-0.2.0
+```
+
+Open the new **Publish v0.2.0 to crates.io** run. Once `verify` succeeds, review its source and acceptance, then approve the `crates-io` deployment. The
+publisher packages commit `745811bf38130790b40812e77a7c400e6a32516a` and verifies it against the crate on the original
+[GitHub release](https://github.com/acgetchell/causal-triangulations/releases/tag/v0.2.0). After publication, run `just release-verify v0.2.0` from the
+original v0.2.0 checkout and finish the [downstream checks](RELEASING.md#7-verify-the-published-crate).
+
 ## Recover downstream verification
 
 If the registry checksum agrees and the fresh consumer check failed, keep the diagnostic and verify the exact crate pin and supported Rust toolchain.
