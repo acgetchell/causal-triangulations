@@ -11,6 +11,7 @@ use causal_triangulations::prelude::simulation::{
     UniformCdtMoveFamilyPolicy,
 };
 use serde::Serialize;
+use std::hash::Hash;
 use std::iter::empty;
 
 struct ExactCoordinate;
@@ -157,6 +158,22 @@ fn basic_queries_do_not_require_numeric_or_handle_capabilities() -> CdtResult<()
     assert_eq!(triangulation.edge_count(), 3);
     assert_eq!(triangulation.face_count(), 1);
     Ok(())
+}
+
+#[test]
+fn boundary_queries_consume_edge_handles_without_trait_bounds() {
+    fn counts<B: TriangulationQuery>(backend: &B) -> Result<(usize, usize), B::Error>
+    where
+        B::VertexHandle: Clone + Eq + Hash,
+    {
+        Ok((
+            backend.boundary_edges().len(),
+            backend.try_boundary_edges()?.len(),
+        ))
+    }
+
+    let triangle = causal_triangulations::prelude::testing::MockBackend::create_triangle();
+    assert_eq!(counts(&triangle).expect("triangle boundaries"), (3, 3));
 }
 
 #[test]

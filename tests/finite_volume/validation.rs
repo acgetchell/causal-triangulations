@@ -23,6 +23,21 @@ use sha2::{Digest, Sha256};
 use std::collections::{HashMap, HashSet};
 
 #[test]
+fn acquisition_joins_later_workers_after_an_earlier_error() {
+    let result = std::thread::scope(|scope| {
+        acquire::join_workers(vec![
+            scope.spawn(|| Err::<(), _>(acquire::Error::Reachability)),
+            scope.spawn(|| panic!("later worker failed")),
+        ])
+    });
+    std::assert_matches!(result, Err(acquire::Error::Reachability));
+    let result = std::thread::scope(|scope| {
+        acquire::join_workers::<()>(vec![scope.spawn(|| panic!("first worker failed"))])
+    });
+    std::assert_matches!(result, Err(acquire::Error::Worker));
+}
+
+#[test]
 fn production_cohorts_have_disjoint_streams_and_budget_specific_references() {
     let mut seeds = HashSet::new();
     for ((old, fresh), planned) in CONDITIONS

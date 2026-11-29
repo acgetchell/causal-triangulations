@@ -402,6 +402,53 @@ mod validation {
     }
 
     #[test]
+    fn validation_reports_an_unknown_contract_before_reading_its_schema() {
+        let fixture = Fixture::new();
+        fs::create_dir(&fixture.output).expect("new bundle directory");
+        fixture.metadata(&json!({"contract_version": "cdt/periodic-1p1-validation/v2"}));
+        assert_cli_failure(
+            command().arg("verify").arg("--output").arg(&fixture.output),
+            5,
+            "incompatible_schema",
+        );
+    }
+
+    #[test]
+    fn validation_bounds_profile_changes_by_accepted_moves() {
+        let fixture = Fixture::new();
+        let mut config = configuration();
+        config["warmup_steps"] = json!(0);
+        config["measurement_cadence"] = json!(1);
+        config["measurements"] = json!(1);
+        write_json(&fixture.config, &config);
+        let mut metadata = fixture.acquire();
+        let outcomes = b"outcome\nA\n";
+        fs::write(fixture.output.join(TRANSITIONS), outcomes).expect("one accepted move");
+        metadata["transitions_sha256"] = json!(digest(outcomes));
+        // Flipping preserves all lengths, insertion and removal change one by one.
+        for (profile, valid) in [
+            ([4, 4, 4, 4], true),
+            ([5, 4, 4, 4], true),
+            ([3, 4, 4, 4], true),
+            ([3, 5, 4, 4], false),
+        ] {
+            let vertices: u32 = profile.iter().sum();
+            let row = json!({"step":1,"n0":vertices,"n1":3*vertices,"n2":2*vertices,
+                "spatial_loop_lengths":profile});
+            let bytes = format!("{row}\n");
+            fs::write(fixture.output.join(MEASUREMENTS), &bytes).expect("one measurement");
+            metadata["measurements_sha256"] = json!(digest(bytes.as_bytes()));
+            fixture.metadata(&metadata);
+            let result = verify(&fixture.output);
+            if valid {
+                result.expect("profile reachable in one accepted move");
+            } else {
+                assert!(matches!(result, Err(ValidationError::Bundle(_))));
+            }
+        }
+    }
+
+    #[test]
     fn validation_rejects_inconsistent_or_incomplete_traces() {
         let fixture = Fixture::new();
         let original = fixture.acquire();

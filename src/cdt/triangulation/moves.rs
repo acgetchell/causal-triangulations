@@ -68,8 +68,7 @@ impl CdtTriangulation<DelaunayBackend2D> {
         vertex: &DelaunayVertexHandle,
         data: Option<u32>,
     ) -> Result<(), DelaunayError> {
-        self.geometry
-            .set_vertex_data_by_key(vertex.vertex_key(), data)?;
+        self.geometry.set_vertex_data(vertex, data)?;
         self.bump_modification_count();
         Ok(())
     }
@@ -139,6 +138,27 @@ mod tests {
         tri.refresh_cache();
         assert!(tri.cache.edge_count.get().is_some());
         let initial_modification_count = tri.metadata().modification_count;
+
+        let other = tri.clone();
+        let foreign = other
+            .geometry()
+            .vertices()
+            .find(|candidate| candidate.vertex_key() == vertex.vertex_key())
+            .expect("clone contains the same vertex key");
+        std::assert_matches!(
+            tri.set_vertex_data(&foreign, None),
+            Err(DelaunayError::ForeignHandle { .. })
+        );
+        assert_eq!(
+            tri.metadata().modification_count,
+            initial_modification_count
+        );
+        assert!(tri.has_foliation());
+        assert!(tri.cache.edge_count.get().is_some());
+        assert_eq!(
+            tri.geometry().vertex_data(&vertex).expect("live vertex"),
+            Some(label)
+        );
 
         tri.set_vertex_data(&vertex, Some(label))
             .expect("label update should succeed");

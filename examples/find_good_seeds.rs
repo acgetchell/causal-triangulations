@@ -1,44 +1,27 @@
 #![forbid(unsafe_code)]
 
-//! Script to find seeds that produce valid triangulations for testing
-//!
-//! This script tests different seeds with the triangulation generation
-//! and finds ones that produce Euler characteristics in the valid range.
+//! Find seeds that produce planar triangulated disks for the test fixtures.
 
 use causal_triangulations::prelude::triangulation::*;
 
-/// Keeps seed-search acceptance criteria in one place so both search loops use
-/// the same topology filter.
-///
-/// Accepts χ=1 (planar with boundary, typical for random point sets) or χ=2 (closed surface).
-fn test_seed(seed: u64, vertices: u32, timeslices: u32) -> Option<(isize, usize, usize, usize)> {
-    match CdtTriangulation::from_seeded_points(vertices, timeslices, 2, seed) {
-        Ok(tri) => {
-            let v = isize::try_from(tri.vertex_count()).ok()?;
-            let e = isize::try_from(tri.edge_count()).ok()?;
-            let f = isize::try_from(tri.face_count()).ok()?;
-            let euler = v - e + f;
-
-            // Accept Euler characteristic 1 (planar with boundary) or 2 (closed surface)
-            if euler == 1 || euler == 2 {
-                Some((
-                    euler,
-                    tri.vertex_count(),
-                    tri.edge_count(),
-                    tri.face_count(),
-                ))
-            } else {
-                None
-            }
-        }
-        Err(_) => None,
-    }
+/// A planar triangulation of a point set with its hull boundary has χ = 1.
+fn test_seed(seed: u64, vertices: u32, timeslices: u32) -> Option<(i128, usize, usize, usize)> {
+    let tri = CdtTriangulation::from_seeded_points(vertices, timeslices, 2, seed).ok()?;
+    let euler = tri.geometry().euler_characteristic();
+    (euler == 1).then(|| {
+        (
+            euler,
+            tri.vertex_count(),
+            tri.edge_count(),
+            tri.face_count(),
+        )
+    })
 }
 
 fn main() {
     println!("=== SEED VALIDATION FOR TRIANGULATION TESTS ===\n");
 
-    // Test configurations matching the failing tests
+    // Match the sizes used by the geometry tests.
     let test_configs = [
         ("test_backend_vertex_and_edge_counting", 5, 1),
         ("test_edge_counting_consistency", 7, 3),
@@ -50,7 +33,6 @@ fn main() {
 
         let mut good_seeds = Vec::new();
 
-        // Test seeds from 1 to 1000 to find valid Euler characteristic (1 or 2)
         for seed in 1..=1000 {
             if let Some((euler, v, e, f)) = test_seed(seed, *vertices, *timeslices) {
                 good_seeds.push((seed, euler, v, e, f));
