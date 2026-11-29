@@ -457,7 +457,7 @@ _registry-candidate: release-dependency-builds
     cargo_version=$(cargo --version)
     rustc_version=$(rustc --version --verbose)
     jq -n --arg cargo "$cargo_version" --arg rustc "$rustc_version" '{cargo: $cargo, rustc: $rustc}' > "$REGISTRY_WORK/tools.json"
-    uv run --locked --no-sync python -I tooling/verify_registry_candidate.py
+    uv run --locked --no-sync python -I {{ quote(justfile_directory() / "tooling/verify_registry_candidate.py") }}
     {{ _tools }} release registry "$RELEASE_TAG" --expect absent
 
 # Populate the managed Cargo cache used by the locked release dependency proof.
@@ -570,17 +570,31 @@ release-status:
     fi
 
 # Dispatch registry approval with the original reviewed assets and the successful published event.
-release-upload tag failed_run="":
+release-upload tag failed_run="" publisher_tag="":
     #!/usr/bin/env bash
     set -euo pipefail
     tag="$1"
     commit={{ _commit }}
+    ref="$tag"
+    if [[ -n "$3" ]]; then
+        if [[ "$tag" != v0.2.0 || "$3" != v-publish-recovery-0.2.0 || -z "$2" ]]; then
+            printf 'The recovery publisher requires v0.2.0, its latest failed dispatch, and v-publish-recovery-0.2.0.\n' >&2
+            exit 1
+        fi
+        ref="$3"
+        [[ "$(git rev-parse --verify "refs/tags/$ref^{commit}")" == "$commit" ]]
+        commit=$(git rev-parse --verify "refs/tags/$tag^{commit}")
+    fi
     owner={{ _owner }}
-    state={{ _final }}
+    state="$owner/final/$commit"
     repo=acgetchell/causal-triangulations
     release_id=$(jq --binary -er --arg tag "$tag" --arg sha "$commit" --arg repo "$repo" 'select(.tag == $tag and .commit == $sha and .repository == $repo) | .release_id' "$state/draft/target.json")
-    prior=$(gh api --paginate --slurp "repos/$repo/actions/workflows/publish-crates.yml/runs?event=workflow_dispatch&head_sha=$commit&per_page=100" \
-        | jq --binary -c --arg title "Publish $tag to crates.io" '[.[].workflow_runs[] | select(.display_title == $title)]')
+    history="event=workflow_dispatch"
+    if [[ "$tag" != v0.2.0 ]]; then history+="&head_sha=$commit"; fi
+    prior=$(gh api --paginate --slurp "repos/$repo/actions/workflows/publish-crates.yml/runs?$history&per_page=100" \
+        | jq --binary -ce --arg title "Publish $tag to crates.io" '
+          [.[].workflow_runs[]] as $runs | if ([.[].total_count] | unique) == [($runs | map(.id) | unique | length)] then
+            [$runs[] | select(.display_title == $title)] else error("incomplete registry dispatch history") end')
     if [[ -n "$2" ]]; then
         attempts=$(jq --binary -er --arg id "$2" '
           def positive_id: type == "number" and . > 0 and floor == .;
@@ -618,7 +632,7 @@ release-upload tag failed_run="":
     proof=$(jq --binary -cn --argjson run "$run_id" --argjson attempt "$attempt" --argjson artifact "$artifact" --arg transfer "$reviewed" \
         --arg accepted "${accepted%% *}" --arg acquisition "$(cat "$owner/acquisition.sha256")" --arg publication "$(cat "$owner/publication.sha256")" \
         '{run:$run,attempt:$attempt,artifact:$artifact.id,digest:$artifact.digest,transfer:$transfer,acceptance:$accepted,acquisition:$acquisition,publication:$publication}')
-    gh workflow run publish-crates.yml --repo "$repo" --ref "$tag" -f "tag=$tag" -F "transfer=@$state/transfer.json" -f "proof=$proof"
+    gh workflow run publish-crates.yml --repo "$repo" --ref "$ref" -f "tag=$tag" -F "transfer=@$state/transfer.json" -f "proof=$proof"
 
 # Compare the immutable GitHub crate asset with the exact crates.io version.
 release-verify tag:

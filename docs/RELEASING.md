@@ -224,6 +224,9 @@ If either command fails or the result is uncertain, [recover GitHub publication]
 
 ### 6. Dispatch and approve publishing to crates.io
 
+In the crate's **Settings → Trusted Publishing**, confirm the GitHub publisher registration names repository `acgetchell/causal-triangulations`, workflow
+`publish-crates.yml`, and environment `crates-io`. This registration allows the approved job to obtain a short-lived upload token.
+
 Wait for **Publish to crates.io** to verify the published event, reproduce the signed crate and retain its receipt. If this check fails,
 [recover the original published-event run](RECOVERING_RELEASES.md#recover-github-publication). From the same reviewed checkout:
 

@@ -29,6 +29,10 @@ Follow [CDT's release guide](../RELEASING.md#6-dispatch-and-approve-publishing-t
 CDT accepts signed Cargo and scientific evidence before tagging, stages the benchmark archive on the draft and dispatches the protected crates.io upload
 after GitHub publication. The release tracker retains the identities and approvals at those boundaries.
 
+GitHub returned the event-specific run title in both `name` and `display_title` for the v0.2.0 release event. CDT checks the static name on the workflow
+record and the event title on the run. The v0.2.0 recovery uses the existing publisher workflow and protected environment with a separate tag on the
+reviewed verifier. Both approval checks package the original release commit and compare the result with the same signed artifact.
+
 MCMC v0.5.3, Delaunay v0.8.5 and la-stack v0.5.4 accept a named Criterion baseline and default comparisons to `last`.
 CDT follows that convention and delegates comparisons to RRT. Its `publish-check` delegates to `release-package`, as in MCMC. RRT's clean Cargo
 package command already validates metadata. RRT also includes strict typing in `python-check` and exposes `python-typecheck` for focused runs.

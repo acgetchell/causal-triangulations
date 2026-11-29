@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - v*
+      - "!v-publish-recovery-0.2.0"
 
 permissions:
   contents: read
