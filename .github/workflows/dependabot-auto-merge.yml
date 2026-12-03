@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: acgetchell/research-repo-tools/.github/workflows/dependabot-approve.yml@33d5670a36607ea2454691cde035b6660d40c7cc # v0.3.0
+    uses: acgetchell/research-repo-tools/.github/workflows/dependabot-approve.yml@a3819a71c482daa9b75c1abd00f97f840e2e8629 # v0.3.3
     with:
       repository: acgetchell/causal-triangulations
       policy: >-
