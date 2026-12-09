@@ -254,11 +254,11 @@ def test_release_workflow_has_no_measurement_or_checkout() -> None:
     assert receiver["env"]["TRANSFER"] == "${{ inputs.transfer }}"
     assert receiver["env"]["TRANSFER_SHA256"] == "${{ inputs.digest }}"
     exercised_shell_step = {
-        "validate-release": "Capture verified draft GitHub Release target",
-        "verify-attachment": "Verify the staged archive against its accepted acquisition",
+        "validate-release": ["Record original benchmark dispatch inputs", "Capture verified draft GitHub Release target"],
+        "verify-attachment": ["Verify the staged archive against its accepted acquisition"],
     }
     for name, job in jobs.items():
-        assert [step["name"] for step in job["steps"] if "run" in step] == [exercised_shell_step[name]]
+        assert [step["name"] for step in job["steps"] if "run" in step] == exercised_shell_step[name]
         for step in job["steps"]:
             if "uses" in step:
                 assert step["uses"].split("@")[0] in {"astral-sh/setup-uv", "actions/upload-artifact"}

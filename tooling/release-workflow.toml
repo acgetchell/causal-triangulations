@@ -1,0 +1,9 @@
+schema = 1
+native-policy = "tooling/release-evidence.toml"
+draft-receipt-policy = "tooling/draft-receipt.toml"
+benchmark-asset = "causal-triangulations-v{version}-cdt-series.tar.gz"
+benchmark-workflow = "release-benchmarks.yml"
+benchmark-job = "verify-attachment"
+benchmark-step = "Verify the staged archive against its accepted acquisition"
+event-policy = "tooling/published-event.toml"
+registry-workflow = ".github/workflows/publish-crates.yml"

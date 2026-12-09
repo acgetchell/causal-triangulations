@@ -13,13 +13,13 @@ release-owned = [ "." ]
 
 # Keep this selection and the Python manifest on the same source. See docs/dev/tooling-alignment.md.
 [sources.tooling]
-version = "0.3.3"
+version = "0.3.6"
 project = "python"
 package = "research-repo-tools"
 
 # Native payload pins match the declared actionlint-py distribution.
 [source-builds]
-packages = [ "actionlint-py", "pyyaml", "ruamel-yaml-clib" ]
+packages = [ "actionlint-py", "pyyaml" ]
 group = "build"
 
 [[source-builds.external]]

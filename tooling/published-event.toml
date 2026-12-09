@@ -1,0 +1,14 @@
+schema = 1
+repository = "acgetchell/causal-triangulations"
+workflow = ".github/workflows/publish-crates.yml"
+workflow-name = "Publish to crates.io"
+benchmark-asset = "causal-triangulations-v{version}-cdt-series.tar.gz"
+
+[[jobs]]
+name = "published-release"
+steps = [
+    "Verify the published event, source, required checks and crate asset",
+    "Reproduce the signed crate without building or uploading",
+    "Retain the published release identity for registry approval",
+]
+runner-labels = [ "ubuntu-latest" ]

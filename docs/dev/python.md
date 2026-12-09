@@ -3,7 +3,8 @@
 Guidance for all repository-owned Python, including scripts, tests, and negative Semgrep fixtures.
 
 The Rust library is the primary product. Generic maintenance and performance evidence come from the pinned `research-repo-tools` package.
-CDT owns the crates.io candidate verifier, consumer integration tests, independent scientific audits and deliberate static-analysis fixtures.
+RRT verifies the crates.io candidate using CDT's release policy. CDT owns the consumer integration tests, independent scientific audits and deliberate
+static-analysis fixtures.
 RRT checks the CodeQL action pins against CDT's declared policy.
 
 ---

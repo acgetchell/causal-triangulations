@@ -263,12 +263,13 @@ git --no-pager ls-files | LC_ALL=C sort | LC_ALL=C tree -a --charset UTF-8 --dir
 │   ├── performance-readme.example.toml
 │   ├── performance-release.toml
 │   ├── performance-report.toml
+│   ├── published-event.toml
 │   ├── release-assets.toml
 │   ├── release-evidence.toml
+│   ├── release-workflow.toml
 │   ├── selected-actions.json
 │   ├── series-readme.toml
-│   ├── series-report.toml
-│   └── verify_registry_candidate.py
+│   └── series-report.toml
 ├── .bencher.toml
 ├── .codecov.yml
 ├── .coderabbit.yml
@@ -334,7 +335,7 @@ enforce this boundary against new CDT-local generic acceptance draws or manual a
   The [performance report](performance/current.md) links the measured workloads and their provenance.
   [The documentation index](README.md) maps their owners; [documentation policy](dev/DEVELOPING.md#documentation-and-command-policy) defines guide naming.
 - `tooling/` — benchmark measurement, example validation, report and README publication contracts, signed release evidence and draft asset policies.
-  `verify_registry_candidate.py` binds CDT's registry dispatch to the published-event receipt and original four assets using the shared RRT verifiers.
+  `published-event.toml` and `release-workflow.toml` bind the registry dispatch to the original event receipt, signed crate and benchmark assets.
   Consumer integration tests live under `tests/tooling/`.
   Generic infrastructure uses `research-repo-tools`; tooling, notebooks and Semgrep share the root Python 3.15 environment.
 - `dependency-sources.toml` — registry-source and native source-build policy for Python and Cargo release dependency provenance.

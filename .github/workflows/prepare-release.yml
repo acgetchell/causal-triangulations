@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - v*
-      - "!v-publish-recovery-0.2.0"
 
 permissions:
   contents: read
@@ -61,8 +60,8 @@ jobs:
           git --no-pager merge-base --is-ancestor "$commit" origin/main
           mkdir "$RUNNER_TEMP/handoff"
           runtime=(uv run --no-config --no-project --isolated --no-cache --managed-python --python 3.15
-            --exclude-newer 2026-11-26T03:45:46Z
-            --with 'research-repo-tools==0.3.3'
+            --exclude-newer 2026-12-07T05:54:29Z
+            --with 'research-repo-tools==0.3.6'
             python -I -m research_repo_tools)
           "${runtime[@]}" --root "$GITHUB_WORKSPACE" release assets plan \
             tooling/release-evidence.toml --repository "$GITHUB_REPOSITORY" \
@@ -89,7 +88,7 @@ jobs:
       - name: Install trusted package runner
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          version: "0.13.10"
+          version: "0.13.13"
           enable-cache: false
           cache-python: false
       - name: Authenticate handoff and prepare the unpublished draft
@@ -122,7 +121,7 @@ jobs:
           runner-labels = ["ubuntu-latest"]
           TOML
           uv run --no-config --no-project --isolated --no-cache --managed-python --python 3.15 \
-            --exclude-newer 2026-11-26T03:45:46Z --with 'research-repo-tools==0.3.3' \
+            --exclude-newer 2026-12-07T05:54:29Z --with 'research-repo-tools==0.3.6' \
             python -I -m research_repo_tools release assets prepare-authenticated handoff-policy.toml \
             --repository "$GITHUB_REPOSITORY" --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" \
             --run-id "$GITHUB_RUN_ID" --attempt 1 --artifact-id "$HANDOFF_ID" --artifact-sha256 "$HANDOFF_SHA256" \
