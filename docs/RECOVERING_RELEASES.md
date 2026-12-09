@@ -128,8 +128,8 @@ independent backup. If capture or promotion needs to resume, restore any missing
 ## Resume the README update
 
 Use the acquisition checkout and promoted report from [step 1.9][s1.9]. Rerun the preview in [step 1.11][s1.11] and inspect the README diff.
-If the rendered block is already present, validate it with `just performance-check`. Otherwise apply the reviewed preview and run that check.
-Continue at [stage the candidate][s1.12].
+Use `just performance-check` to validate the promoted reports. If the README differs from the reviewed preview, apply it with `just performance-readme`.
+Run `just performance-readme --check` to verify the README block before [staging the candidate][s1.12].
 
 ## Recover the candidate commit
 
@@ -352,8 +352,8 @@ Return to [verify the new dispatch][s2.17] after corrective dispatch succeeds.
 If an attempt reached the publisher, inspect that original upload and use `just release-verify "$TAG"`. Cargo may time out after a successful upload.
 If the registry exposes the reviewed checksum, resume at [test the published crate][s2.21] for the downstream check.
 If the checksum conflicts, the release identity differs, or the registry outcome is uncertain, reconcile the original run and immutable asset before any retry.
-When the run has stopped and the exact version is absent, use the original dispatch and
-[deployment approval][s2.18] if its publisher can complete.
+When the run has stopped, the exact version is absent, and the original publisher can complete, select **Re-run all jobs** on the original dispatch.
+[Wait for `verify` to succeed][s2.17] in the new attempt, then [approve that attempt's deployment][s2.18].
 
 ### Publish from the original tag as a crate owner
 
