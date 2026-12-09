@@ -121,7 +121,9 @@ When capture and promotion finish, verify the report against the original worklo
 
 Locate the original owner with `just release-status`. Restore the recorded `CDT_RELEASE_OWNER` if acquisition used a custom directory.
 Compare the backup files and the recorded acquisition and publication digests with the original. If the owner is incomplete, restore the matching
-independent backup or [resume the original capture](#resume-benchmarks-or-report-promotion). Complete [step 1.10][s1.10] before updating the README.
+independent backup. If capture or promotion needs to resume, restore any missing `preparation.json`, `run.json` and `evidence.json` to
+`target/bench-reports/` in the acquisition checkout. Verify the scratch payload and manifest against the owner's copies before
+[resuming the original capture](#resume-benchmarks-or-report-promotion). Complete [step 1.10][s1.10] before updating the README.
 
 ## Resume the README update
 

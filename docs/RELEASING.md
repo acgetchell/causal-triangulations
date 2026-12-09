@@ -128,8 +128,10 @@ The first release in a series reports absolute timings. A compatible successor u
 
 ### 1.10 Back up the benchmark acquisition
 
-Run `just release-status` to locate the acquisition. Back up its `policy.json`, `run.json`, `evidence.json`, `publication.json` and digest files.
-Record the original absolute path, including any `CDT_RELEASE_OWNER` override, so recovery can resume the same acquisition.
+Run `just release-status` and back up the entire acquisition owner directory. Record its absolute path, including any `CDT_RELEASE_OWNER` override.
+Preserve `preparation.json` and the original scratch payload and manifest from `target/bench-reports/` alongside the owner backup.
+The scratch pair, `run.json` and `evidence.json`, must match the owner's copies byte for byte. Keep the full payload with each case's raw
+measurements, including `tukey.json`.
 
 [Recover the acquisition backup](RECOVERING_RELEASES.md#recover-the-acquisition-backup).
 
