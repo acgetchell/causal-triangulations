@@ -39,6 +39,9 @@ Python updates delegate to `deps update-python --all-projects --adopt-supplier t
 select compatible published releases of `research-repo-tools` (RRT). Tooling, notebooks and Semgrep share the root Python 3.15 environment and lockfile.
 RRT's Semgrep extra supplies the scanner range. The root lock selects the exact wheel, and the manifest applies RRT's published compatibility overrides.
 
+CDT inherits RRT's Rust channel. When adoption changes `rust-toolchain.toml`, align `Cargo.toml`'s `rust-version`. Clippy reads that same field.
+When uv changes, update the explicit pins in the checkout-free signing, draft-writing and benchmark jobs.
+
 To adopt a newer published shared package and its Python baseline, preview `just shared-python-plan VERSION`, then apply the reviewed plan with
 `just shared-python-update VERSION`. Supply the package version, not a Python version. These commands run outside the old environment.
 `just clean` previews obsolete managed tools and retained coverage runs. Review the preview before using `just clean --apply`.

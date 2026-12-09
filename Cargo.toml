@@ -17,7 +17,7 @@ keywords = [
 license = "BSD-3-Clause"
 readme = "README.md"
 repository = "https://github.com/acgetchell/causal-triangulations"
-rust-version = "1.100.0"
+rust-version = "1.100.1"
 description = "Validated 1+1 Causal Dynamical Triangulations for quantum gravity"
 
 # Both geometry backends are always compiled; CLI dependencies are optional.
@@ -82,18 +82,18 @@ delaunay = "0.8.5"
 la-stack = { version = "0.5.4", features = [ "exact" ] }
 markov-chain-monte-carlo = { version = "0.5.3", features = [ "serde" ] }
 dirs = "7.0.0"
-env_logger = { version = "0.11.12", optional = true }
+env_logger = { version = "0.11.13", optional = true }
 log = "0.4.35"
 num-traits = "0.2.19"
 rand = { version = "0.10.4", features = [ "serde" ] }
-serde = { version = "1.0.229", features = [ "derive", "rc" ] }
-serde_json = { version = "1.0.154", features = [ "float_roundtrip" ] }
-sha2 = { version = "0.11.2", optional = true }
+serde = { version = "1.0.230", features = [ "derive", "rc" ] }
+serde_json = { version = "1.0.157", features = [ "float_roundtrip" ] }
+sha2 = { version = "0.11.3", optional = true }
 thiserror = "2.0.21"
 
 [dev-dependencies]
-env_logger = "0.11.12"
-approx = "0.5.1"
+env_logger = "0.11.13"
+approx = { version = "0.7.0", default-features = false, features = [ "array_impl" ] }
 slotmap = "1.1.1"
 assert_cmd = "2.2.2"
 criterion = { version = "0.8.2", features = [ "html_reports" ] }
@@ -103,7 +103,7 @@ num-rational = "0.4.2"
 predicates = "3.1.4"
 proptest = "1.12.0"
 rayon = "1.12.0"
-sha2 = "0.11.2"
+sha2 = "0.11.3"
 
 [lints.rust]
 unexpected_cfgs = "warn"

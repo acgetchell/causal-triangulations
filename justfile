@@ -11,13 +11,14 @@ _tools := "uv run --locked --group dev research-repo-tools"
 _native_tools := "--tool cargo-nextest --tool git-cliff --tool rumdl"
 _run := _tools + " toolchain run" + (if env("CDT_CI_NATIVE_TOOLS", "") == "1" { " " + _native_tools } else { "" }) + " --"
 _release_cargo := _tools + " toolchain run --tool cargo --"
-_release_tools := "uvx --no-config --isolated --managed-python --python 3.15 --exclude-newer 2026-11-26T03:45:46Z --from research-repo-tools==0.3.3 research-repo-tools"
+_release_tools := "uvx --no-config --isolated --managed-python --python 3.15 --exclude-newer 2026-12-07T05:54:29Z --from research-repo-tools==0.3.6 research-repo-tools"
 _release_tag := shell("cargo metadata --offline --locked --no-deps --format-version 1 | jq --binary -er " + quote('.packages[] | select(.name == "causal-triangulations") | "v" + .version'))
 _owner_dir := if env("CDT_RELEASE_OWNER", "") != "" { env("CDT_RELEASE_OWNER") } else { env("HOME", home_directory()) / ".local/state/causal-triangulations" / _release_tag }
 _owner := quote(_owner_dir)
 _checkpoint := "target/bench-reports/release-checkpoint"
 _commit := '$(git --no-pager rev-parse --verify HEAD)'
-_final := _owner + "/final/" + _commit
+_final := quote(parent_directory(justfile_directory()) / "release-handoffs/acgetchell/causal-triangulations" / _release_tag) + "/" + _commit
+_release_controller := "RRT_RELEASE_ACQUISITION=" + _owner + " " + _release_cargo + " " + _release_tools
 _notebooks := "uv run --locked --group dev --group notebooks research-repo-tools"
 _scanner := "uv run --locked --no-active --group dev research-repo-tools"
 _actions_inputs := quote(".github/workflows") + " " + quote(".github/actions/setup-toolchain/action.yml")
@@ -442,23 +443,8 @@ python-typecheck:
     {{ _tools }} python typecheck
 
 # Verify the original staged release batch in the checkout-free tag workflow.
-release-benchmarks tag: (release-draft tag)
-    state={{ _final }}; sha=$(sha256sum < "$state/transfer.json"); gh workflow run release-benchmarks.yml --repo acgetchell/causal-triangulations --ref "$1" -f "tag=$1" -F "transfer=@$state/transfer.json" -f "digest=${sha%% *}"
-
-# Verify one dispatched registry candidate using a private work directory on the runner.
-[private]
-_registry-candidate: release-dependency-builds
-    #!/usr/bin/env bash
-    set -euo pipefail
-    [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-    [[ "$RELEASE_COMMIT" == {{ _commit }} && "$REGISTRY_WORK" == /* ]]
-    mkdir "$REGISTRY_WORK"
-    {{ _release_cargo }} cargo package --locked --package causal-triangulations --no-verify --target-dir "$REGISTRY_WORK"
-    cargo_version=$(cargo --version)
-    rustc_version=$(rustc --version --verbose)
-    jq -n --arg cargo "$cargo_version" --arg rustc "$rustc_version" '{cargo: $cargo, rustc: $rustc}' > "$REGISTRY_WORK/tools.json"
-    uv run --locked --no-sync python -I {{ quote(justfile_directory() / "tooling/verify_registry_candidate.py") }}
-    {{ _tools }} release registry "$RELEASE_TAG" --expect absent
+release-benchmarks tag *args:
+    {{ _release_controller }} release workflow benchmarks "$@"
 
 # Populate the managed Cargo cache used by the locked release dependency proof.
 release-cargo-fetch *args:
@@ -475,35 +461,21 @@ release-dependency-builds: python-sync release-cargo-fetch
 # Capture the original prepared draft and print the retained target path.
 release-draft tag:
     state={{ _final }}; jq -e --arg tag "$1" --arg commit "{{ _commit }}" '.tag == $tag and .commit == $commit' "$state/policy.json" >/dev/null
-    state={{ _final }}; digest=$(sha256sum < "$state/selection.json"); {{ _release_tools }} release assets retrieve tooling/draft-receipt.toml --tag "$1" --commit "{{ _commit }}" --expected-native-sha256 "${digest%% *}" --output "$state/draft"
+    state={{ _final }}; digest=$(sha256sum < "$state/evidence/selection.json"); {{ _release_tools }} release assets retrieve tooling/draft-receipt.toml --tag "$1" --commit "{{ _commit }}" --expected-native-sha256 "${digest%% *}" --output "$state/draft"
     @printf '%s\n' {{ _final }}/draft/target.json
 
 # Freeze the original benchmark acquisition and signed native evidence for the clean release commit.
-release-evidence: (_release-candidate "select")
+release-evidence:
+    {{ _release_controller }} release evidence accept
 
-# Revalidate the original benchmark and Cargo evidence without sampling or building.
-[private]
-_release-candidate mode:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    owner={{ _owner }}
-    state={{ _final }}
-    commit={{ _commit }}
-    args=()
-    output="$state/acceptance.json"
-    if [[ "$1" != select || -e "$output" ]]; then
-        args+=(--acceptance "$output")
-        output="$state/revalidated.json"
-    fi
-    {{ _release_cargo }} {{ _release_tools }} release evidence candidate tooling/release-evidence.toml \
-        --required-checks --checkout "$PWD" --commit "$commit" --policy "$owner/policy.json" --policy-output "$state/policy.json" \
-        --payload "$owner/run.json" --manifest "$owner/evidence.json" --acquisition-sha256 "$(cat "$owner/acquisition.sha256")" \
-        --publication-receipt "$owner/publication.json" --publication-sha256 "$(cat "$owner/publication.sha256")" \
-        --native-output "$state/selection.json" --output "$output" --format summary ${args[@]+"${args[@]}"}
+# Show the staged assets and notes for inspection before publication.
+release-inspect tag:
+    {{ _release_controller }} release workflow inspect "$1"
 
 # Check the release PR's clean commit against the retained benchmark evidence before merge.
 release-preflight commit="":
-    owner={{ _owner }}; {{ _release_tools }} release evidence candidate-preflight --checkout "$PWD" --commit "${1:-{{ _commit }}}" --policy "$owner/policy.json" --payload "$owner/run.json" --manifest "$owner/evidence.json" --acquisition-sha256 "$(cat "$owner/acquisition.sha256")" --publication-receipt "$owner/publication.json" --publication-sha256 "$(cat "$owner/publication.sha256")"
+    @if [ -n "$1" ] && [ "$1" != "{{ _commit }}" ]; then echo 'Release preflight requires the requested commit to be checked out.' >&2; exit 1; fi
+    {{ _release_controller }} release workflow preflight
 
 # Validate release-version/date synchronization, concept DOI, and environment metadata.
 release-metadata-check:
@@ -518,125 +490,29 @@ release-package directory="":
     {{ _release_cargo }} research-repo-tools validation cargo-package --package causal-triangulations ${1:+--output "$1"}
 
 # Publish the explicitly reviewed GitHub draft and verify the resulting asset identities.
-release-publish tag: (_release-candidate "reviewed") (release-draft tag)
-    state={{ _final }}; {{ _release_cargo }} {{ _release_tools }} release publish "$1" --approve --target "$state/draft/target.json" --asset-transfer "$state/transfer.json" --transfer-sha256 "$(cat "$state/reviewed.sha256")"
+release-publish tag:
+    {{ _release_controller }} release workflow publish "$1" --approve
 
-# Review the original draft and freeze its verified asset IDs and digests.
-release-review tag: (_release-candidate "reviewed") (release-draft tag)
-    #!/usr/bin/env bash
-    set -euo pipefail
-    state={{ _final }}
-    digest=$(sha256sum < "$state/transfer.json")
-    digest=${digest%% *}
-    {{ _release_tools }} release assets receive --target "$state/draft/target.json" --transfer "$state/transfer.json" --transfer-sha256 "$digest" --output "$state/reviewed"
-    cmp "$state/policy.json" "$state/reviewed/policy.json"
-    cmp "$state/acceptance.json" "$state/reviewed/acceptance.json"
-    cmp "$state/package/causal-triangulations-${1#v}.crate" "$state/reviewed/causal-triangulations-${1#v}.crate"
-    {{ _release_tools }} release evidence archive verify --policy "$state/policy.json" --acceptance "$state/acceptance.json" \
-        --archive "$state/reviewed/causal-triangulations-$1-cdt-series.tar.gz" --target "$state/draft/target.json"
-    if [[ -e "$state/reviewed.sha256" ]]; then test "$(cat "$state/reviewed.sha256")" = "$digest"; else (set -C; printf '%s\n' "$digest" > "$state/reviewed.sha256"); fi
-    jq '.target, .assets' "$state/transfer.json"
+# Authenticate the benchmark dispatch, asset inventory and release text reviewed for publication.
+release-review tag:
+    {{ _release_controller }} release workflow review "$1"
 
-# Attach the retained signed Cargo package to the authenticated draft.
-release-stage tag=_release_tag: (release-draft tag)
-    #!/usr/bin/env bash
-    set -euo pipefail
-    owner={{ _owner }}
-    commit={{ _commit }}
-    state="$owner/final/$commit"
-    asset="causal-triangulations-$1-cdt-series.tar.gz"
-    {{ _release_cargo }} {{ _release_tools }} release evidence verify tooling/release-evidence.toml --checkout "$PWD" --commit "$commit" --version "${1#v}" \
-        --expected "$state/selection.json" --output "$state/rechecked-native.json" --retain-crate "$state/package"
-    {{ _release_tools }} --root "$owner" release evidence archive derive --payload run.json --manifest evidence.json \
-        --policy "final/$commit/policy.json" --acceptance "final/$commit/acceptance.json" --output "final/$commit/$asset"
-    {{ _release_cargo }} {{ _release_tools }} release assets stage tooling/release-assets.toml --checkout "$PWD" --tag "$1" --commit "$commit" \
-        --target "$state/draft/target.json" --journal "$state/staging.json" --output "$state/transfer.json" --approve \
-        --asset "$state/package/causal-triangulations-${1#v}.crate" --asset "$state/$asset" --asset "$state/policy.json" --asset "$state/acceptance.json"
+# Stage the original signed crate and accepted CDT benchmark assets.
+release-stage tag=_release_tag:
+    {{ _release_controller }} release workflow stage "$1" --approve
 
-# Inspect retained local evidence without accepting a candidate or mutating its release.
+# Show the acquisition directory and RRT's retained handoff for the release commit.
 release-status:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    owner={{ _owner }}
-    state={{ _final }}
-    printf 'Release: %s\nOwner: %s\nCommit: %s\n' {{ quote(_release_tag) }} "$owner" "{{ _commit }}"
-    for file in {{ quote(_checkpoint) }} target/bench-reports/{preparation,run,evidence}.json \
-        "$owner"/{acquisition,publication}.sha256 "$state"/{selection,acceptance}.json \
-        "$state/draft/target.json" "$state"/{staging,transfer}.json "$state/reviewed.sha256"; do
-        if [[ -e "$file" ]]; then printf 'retained  %s\n' "$file"; else printf 'missing   %s\n' "$file"; fi
-    done
-    if [[ -f "$state/draft/target.json" ]]; then
-        jq '{repository, tag, commit, release_id}' "$state/draft/target.json"
-    fi
+    @printf 'Benchmark acquisition: %s\n' {{ _owner }}
+    {{ _release_controller }} release workflow status
 
-# Dispatch registry approval with the original reviewed assets and the successful published event.
-release-upload tag failed_run="" publisher_tag="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    tag="$1"
-    commit={{ _commit }}
-    ref="$tag"
-    if [[ -n "$3" ]]; then
-        if [[ "$tag" != v0.2.0 || "$3" != v-publish-recovery-0.2.0 || -z "$2" ]]; then
-            printf 'The recovery publisher requires v0.2.0, its latest failed dispatch, and v-publish-recovery-0.2.0.\n' >&2
-            exit 1
-        fi
-        ref="$3"
-        [[ "$(git rev-parse --verify "refs/tags/$ref^{commit}")" == "$commit" ]]
-        commit=$(git rev-parse --verify "refs/tags/$tag^{commit}")
-    fi
-    owner={{ _owner }}
-    state="$owner/final/$commit"
-    repo=acgetchell/causal-triangulations
-    release_id=$(jq --binary -er --arg tag "$tag" --arg sha "$commit" --arg repo "$repo" 'select(.tag == $tag and .commit == $sha and .repository == $repo) | .release_id' "$state/draft/target.json")
-    history="event=workflow_dispatch"
-    if [[ "$tag" != v0.2.0 ]]; then history+="&head_sha=$commit"; fi
-    prior=$(gh api --paginate --slurp "repos/$repo/actions/workflows/publish-crates.yml/runs?$history&per_page=100" \
-        | jq --binary -ce --arg title "Publish $tag to crates.io" '
-          [.[].workflow_runs[]] as $runs | if ([.[].total_count] | unique) == [($runs | map(.id) | unique | length)] then
-            [$runs[] | select(.display_title == $title)] else error("incomplete registry dispatch history") end')
-    if [[ -n "$2" ]]; then
-        attempts=$(jq --binary -er --arg id "$2" '
-          def positive_id: type == "number" and . > 0 and floor == .;
-          if length > 0 and (max_by(.id).id | tostring) == $id and
-            all(.[]; .status == "completed" and .conclusion == "failure" and (.id | positive_id) and (.run_attempt | positive_id))
-          then .[] | .id as $run | range(1; .run_attempt + 1) | [$run, .] | @tsv
-          else error("expected the latest failed dispatch and only completed failed runs") end' <<< "$prior")
-        while read -r id attempt; do
-            if ! gh api --paginate --slurp "repos/$repo/actions/runs/$id/attempts/$attempt/jobs?per_page=100" \
-                | jq -e --argjson id "$id" --argjson attempt "$attempt" '
-                  [.[].jobs[]] | all(.[]; .run_id == $id and .run_attempt == $attempt and .status == "completed") and
-                  ([.[] | select(.name == "verify") | .conclusion] == ["failure"]) and
-                  ([.[] | select(.name == "publish") | .conclusion] == ["skipped"])' > /dev/null; then
-                printf 'Recovery requires failed verification and a skipped publisher in run %s attempt %s.\n' "$id" "$attempt" >&2
-                exit 1
-            fi
-        done <<< "$attempts"
-        {{ _release_tools }} release registry "$tag" --expect absent
-    elif [[ "$prior" != '[]' ]]; then
-        printf 'A registry dispatch already exists. Inspect the run and follow the registry recovery procedure:\n' >&2
-        jq -r '.[].html_url' <<< "$prior" >&2
-        exit 1
-    fi
-    reviewed=$(cat "$state/reviewed.sha256")
-    transfer=$(sha256sum < "$state/transfer.json")
-    [[ "${transfer%% *}" == "$reviewed" ]]
-    run=$(gh api --paginate --slurp "repos/$repo/actions/workflows/publish-crates.yml/runs?event=release&head_sha=$commit&per_page=100" \
-        | jq --binary -ce --arg title "Verify published release $tag (release $release_id)" '[.[].workflow_runs[] | select(.display_title == $title)] | if length == 1 then .[0] | select(.status == "completed" and .conclusion == "success") else error("expected one published-release gate") end')
-    run_id=$(jq --binary -er '.id' <<< "$run")
-    attempt=$(jq --binary -er '.run_attempt' <<< "$run")
-    name="published-release-$run_id-$attempt"
-    artifact=$(gh api --paginate --slurp "repos/$repo/actions/runs/$run_id/artifacts?per_page=100" \
-        | jq --binary -ce --arg name "$name" '[.[].artifacts[] | select(.name == $name)] | if length == 1 then .[0] | select(.expired == false) else error("expected one event receipt") end')
-    accepted=$(sha256sum < "$state/acceptance.json")
-    proof=$(jq --binary -cn --argjson run "$run_id" --argjson attempt "$attempt" --argjson artifact "$artifact" --arg transfer "$reviewed" \
-        --arg accepted "${accepted%% *}" --arg acquisition "$(cat "$owner/acquisition.sha256")" --arg publication "$(cat "$owner/publication.sha256")" \
-        '{run:$run,attempt:$attempt,artifact:$artifact.id,digest:$artifact.digest,transfer:$transfer,acceptance:$accepted,acquisition:$acquisition,publication:$publication}')
-    gh workflow run publish-crates.yml --repo "$repo" --ref "$ref" -f "tag=$tag" -F "transfer=@$state/transfer.json" -f "proof=$proof"
+# Dispatch or resume the original registry deployment. A present version requires checksum verification.
+release-upload tag failed_run="":
+    {{ _release_controller }} release workflow upload "$1" ${2:+"$2"} --approve
 
-# Compare the immutable GitHub crate asset with the exact crates.io version.
+# Compare the reviewed GitHub inventory with the exact crates.io version.
 release-verify tag:
-    {{ _release_cargo }} {{ _release_tools }} release verify "$1" --target {{ _final }}/draft/target.json --require-crate-asset --attempts 7 --interval 10
+    {{ _release_controller }} release workflow verify "$1"
 
 # Require the generated current-version changelog heading for final release publication.
 release-version-check:
@@ -716,8 +592,18 @@ spell-check:
 [arg('commit', long)]
 [arg('dry_run', long='dry-run', value='--dry-run')]
 [arg('force', long, value='--force')]
-tag version commit="" dry_run="" force="": (_release-candidate "reviewed")
-    head={{ _commit }}; [[ -z "$2" || "$2" == "$head" ]]; jq -e --arg tag "$1" --arg commit "$head" '.tag == $tag and .commit == $commit' {{ _final }}/policy.json >/dev/null; {{ _release_cargo }} {{ _release_tools }} changelog tag "$1" --commit "$head" ${3:+"$3"} ${4:+"$4"}
+tag version commit="" dry_run="" force="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    head={{ _commit }}
+    [[ -z "$2" || "$2" == "$head" ]]
+    if [[ -n "$3" ]]; then
+        state={{ _final }}
+        test -f "$state/acceptance.json" && test -f "$state/evidence/selection.json" || exit 1
+        {{ _release_controller }} release evidence accept
+        jq -e --arg tag "$1" --arg commit "$head" '.tag == $tag and .commit == $commit' "$state/policy.json" >/dev/null
+    fi
+    {{ _release_controller }} changelog tag "$1" --commit "$head" ${3:+"$3"} ${4:+"$4"}
 
 # Replace a local Git tag from release notes (maintainer operation).
 tag-force version *args:

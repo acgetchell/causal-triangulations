@@ -3,6 +3,26 @@
 This file records why tooling changed and which upstream contracts each adoption used. For the commands supported by this checkout, use the
 [development guide](DEVELOPING.md), the [release guide](../RELEASING.md), or `just --list`.
 
+## Shared Rust toolchain
+
+Like Delaunay, CDT opts into RRT's Rust channel. RRT 0.3.6 supplies Rust 1.100.1 and preserves CDT's components when it updates the pin.
+CDT declares its supported minimum once in Cargo's `rust-version`. Clippy reads it from the manifest. RRT 0.3.6 updates only the toolchain channel.
+CDT uses the array comparisons from `approx` 0.7 without its optional tuple dependency.
+
+## RRT v0.3.6 Cargo publication
+
+For #346 and #347, CDT follows la-stack's v0.3.6 Cargo publisher. A read-only job builds the crate with the locked toolchain and verifies
+the dispatch. The protected job installs the authenticated runtime, packages the same checkout without running a verification build, and repeats
+the checks before requesting a token. CDT's release policy selects its signed native evidence and its versioned CDT benchmark archive.
+The producer delegates its validated archive and tool identities to RRT’s `release cargo-handoff`. The checkout-free signer authenticates that exact handoff.
+RRT's preflight resolves the benchmark acquisition for the checked-out release commit. Its review and publication commands use the per-commit handoff
+and the original benchmark dispatch receipt.
+CDT passes its existing acquisition directory through `RRT_RELEASE_ACQUISITION`. The original release tag identifies both the workflow and the source
+for normal publishing and recovery.
+
+Like MCMC's checkout-free signer, CDT pins uv explicitly in jobs that cannot read `pyproject.toml`. When the project uv pin changes, update the signer,
+draft writer and both benchmark jobs together. Jobs with a reviewed checkout can continue to use `version-file: pyproject.toml`.
+
 ## RRT v0.3.3 consumer commands
 
 CDT follows RRT's consumer recipes for help, cleanup previews, changelog rebuilds and packaged public documentation.
@@ -25,7 +45,7 @@ and preserves explicit overrides for recovery. The prepared Cargo version identi
 use RRT's checkpoint, candidate, archive and publication checks.
 
 Use [RRT's consumer justfile][rrt-recipes] and [release guide][rrt-releasing] for the shared command conventions.
-Follow [CDT's release guide](../RELEASING.md#6-dispatch-and-approve-publishing-to-cratesio) for the crates.io dispatch and protected environment approval.
+Follow [CDT's release guide](../RELEASING.md#216-dispatch-the-cratesio-workflow) for the crates.io dispatch and protected environment approval.
 CDT accepts signed Cargo and scientific evidence before tagging, stages the benchmark archive on the draft and dispatches the protected crates.io upload
 after GitHub publication. The release tracker retains the identities and approvals at those boundaries.
 

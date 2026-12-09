@@ -36,10 +36,24 @@ jobs:
       target: ${{ steps.release-target.outputs.target }}
       commit: ${{ steps.release-target.outputs.commit }}
     steps:
+      - name: Record original benchmark dispatch inputs
+        run: |
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          jq --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            '{run: $run, attempt: $attempt, inputs}' "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/benchmark-dispatch.json"
+
+      - name: Retain original benchmark dispatch inputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-dispatch-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/benchmark-dispatch.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Install registry tooling runner
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          version: "0.13.10"
+          version: "0.13.13"
           enable-cache: false
           cache-python: false
 
@@ -52,8 +66,8 @@ jobs:
           set -euo pipefail
           [[ "$GITHUB_REF" == "refs/tags/$RELEASE_TAG" ]] || { echo "Dispatch ref must match the release tag." >&2; exit 1; }
           [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "Dispatch source must be a full commit SHA." >&2; exit 1; }
-          target="$(uvx --no-config --isolated --managed-python --python 3.15 --exclude-newer 2026-11-26T03:45:46Z \
-            --from research-repo-tools==0.3.3 research-repo-tools performance release-draft "$GH_REPO" "$RELEASE_TAG" \
+          target="$(uvx --no-config --isolated --managed-python --python 3.15 --exclude-newer 2026-12-07T05:54:29Z \
+            --from research-repo-tools==0.3.6 research-repo-tools performance release-draft "$GH_REPO" "$RELEASE_TAG" \
             --commit "$GITHUB_SHA" --expected-title "$RELEASE_TAG")"
           target="$(jq -ce . <<< "$target")"
           printf 'target=%s\ncommit=%s\n' "$target" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
@@ -68,7 +82,7 @@ jobs:
       - name: Install registry tooling runner
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          version: "0.13.10"
+          version: "0.13.13"
           enable-cache: false
           cache-python: false
 
@@ -83,8 +97,8 @@ jobs:
           cd "$RUNNER_TEMP"
           printf '%s\n' "$RELEASE_TARGET" > target.json
           printf '%s' "$TRANSFER" > transfer.json
-          runtime=(uvx --no-config --isolated --managed-python --python 3.15 --exclude-newer 2026-11-26T03:45:46Z
-            --from research-repo-tools==0.3.3 research-repo-tools)
+          runtime=(uvx --no-config --isolated --managed-python --python 3.15 --exclude-newer 2026-12-07T05:54:29Z
+            --from research-repo-tools==0.3.6 research-repo-tools)
           "${runtime[@]}" release assets receive --transfer transfer.json --transfer-sha256 "$TRANSFER_SHA256" --target target.json --output staged
           "${runtime[@]}" release evidence archive verify --policy staged/policy.json --acceptance staged/acceptance.json \
             --archive "staged/$RELEASE_ASSET" --target target.json

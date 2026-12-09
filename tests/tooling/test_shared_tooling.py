@@ -232,7 +232,7 @@ def test_semgrep_aggregates_the_complete_eligible_inventory(tmp_path: Path) -> N
     exclude = tuple(arguments[index + 1] for index, item in enumerate(arguments) if item == "--exclude")
     names = select_files(ROOT, include=include, exclude=exclude)
     assert "tests/tooling/test_shared_tooling.py" in names
-    if current := os.environ.get("CDT_CI_SEMGREP_REPORT"):
+    if current := os.environ.get("CDT_CI_SEMGREP_REPORT", ""):
         reports = ROOT / current
     else:
         reports = tmp_path / "reports"
@@ -269,16 +269,31 @@ def test_semgrep_aggregates_the_complete_eligible_inventory(tmp_path: Path) -> N
     assert any(step.get("if") == "steps.semgrep.outcome == 'failure'" and step["run"] == "exit 1" for step in steps)
 
 
-def test_registry_only_release_jobs_match_adopted_tooling() -> None:
-    """Checkout-free benchmark jobs use the reviewed uv bootstrap."""
+@pytest.mark.parametrize(
+    ("workflow_file", "job_name"),
+    [
+        ("ci.yml", "sign-package"),
+        ("prepare-release.yml", "prepare"),
+        ("release-benchmarks.yml", "validate-release"),
+        ("release-benchmarks.yml", "verify-attachment"),
+    ],
+)
+def test_checkout_free_jobs_use_project_uv(workflow_file: str, job_name: str) -> None:
+    """Every job that bootstraps uv without a checkout follows the project pin."""
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    workflow = yaml.safe_load((ROOT / ".github/workflows" / workflow_file).read_text(encoding="utf-8"))
+    steps = workflow["jobs"][job_name]["steps"]
+    assert not any("checkout" in step.get("uses", "") for step in steps)
+    (setup,) = (step for step in steps if "setup-uv@" in step.get("uses", ""))
+    assert "==" + setup["with"]["version"] == project["tool"]["uv"]["required-version"]
+    assert setup["with"]["enable-cache"] is False
+
+
+def test_registry_only_release_jobs_match_adopted_tooling() -> None:
+    """Checkout-free benchmark jobs run the isolated release controller."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/release-benchmarks.yml").read_text(encoding="utf-8"))
     for name in ("validate-release", "verify-attachment"):
         job = workflow["jobs"][name]
-        assert not any("checkout" in step.get("uses", "") for step in job["steps"])
-        setup = next(step for step in job["steps"] if "setup-uv@" in step.get("uses", ""))
-        assert "==" + setup["with"]["version"] == project["tool"]["uv"]["required-version"]
-        assert setup["with"]["enable-cache"] is False
         commands = [step["run"] for step in job["steps"] if "--from research-repo-tools==" in step.get("run", "")]
         assert commands
         for command in commands:
@@ -608,33 +623,12 @@ def test_benchmark_configuration_uses_current_correctness_gates() -> None:
     assert dict(config.dependencies).keys() == {"criterion", "delaunay", "la-stack", "markov-chain-monte-carlo"}
 
 
-@pytest.mark.parametrize(
-    "orphan",
-    [
-        None,
-        "docs/performance/v2/pair.comparison.json",
-        "docs/performance/v2/pair.evidence.json",
-        "docs/performance/v2/pair.csv",
-        "docs/performance/v2/pair.svg",
-        "docs/performance/v2/v0.2.0-vs-v0.1.0.md",
-        "tooling/performance-readme.toml",
-    ],
-)
-def test_performance_check_accepts_only_empty_initial_inventory(orphan: str | None, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """Missing reports are valid before measurement, never after evidence is retained."""
-    (tmp_path / "tooling").mkdir()
-    for name in ("performance-report.toml", "performance-interpretation.md", "series-report.toml"):
-        (tmp_path / "tooling" / name).write_bytes((ROOT / "tooling" / name).read_bytes())
-    if orphan is not None:
-        path = tmp_path / orphan
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("orphaned evidence", encoding="utf-8")
+def test_performance_check_uses_cdt_report_inventory() -> None:
+    policy = tomllib.loads((ROOT / "tooling/performance-report.toml").read_text(encoding="utf-8"))
+    assert policy["archive"] == "docs/performance/v2"
+    assert policy["current"] == "docs/performance/v2/performance.md"
+    assert policy["initialization"] == {"allow-empty": True, "directories": [], "guards": ["tooling/performance-readme.toml"]}
     assert "performance promote tooling/performance-report.toml --check" in dry_run(ROOT, "performance-check").stderr
-    assert main(["--root", str(tmp_path), "performance", "promote", "tooling/performance-report.toml", "--check"]) == (0 if orphan is None else 1)
-    result = capsys.readouterr()
-    assert ("uninitialized" in result.out) == (orphan is None)
-    if orphan is not None:
-        assert "uninitialized report has orphaned inventory" in result.err
 
 
 def test_shared_report_and_readme_publication_use_consumer_configuration(tmp_path: Path) -> None:

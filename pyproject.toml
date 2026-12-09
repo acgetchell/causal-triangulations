@@ -81,7 +81,6 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tooling/verify_registry_candidate.py" = [ "INP001" ] # Standalone entry point in the tagged CDT deployment.
 "tests/tooling/test_*.py" = [ "S101", "SLF001" ]
 "docs/audits/2d-cdt_sphere/checks/test_*.py" = [ "S101" ]
 "tests/semgrep/scripts/tests/python_exceptions.py" = [
@@ -125,18 +124,13 @@ markers = [ "semgrep_report: verify the complete portable Semgrep scan and its S
 
 [tool.uv]
 package = false
-required-version = "==0.13.10"
+required-version = "==0.13.13"
 # Semgrep's sdist does not bundle its required native engine.
 no-build-package = [ "semgrep" ]
 # Root overrides mirror RRT's semgrep-constraints.txt because uv applies them only here.
 override-dependencies = [
     "jsonschema==4.26.0",
     "mcp==1.30.0",
-    "opentelemetry-api==1.45.2",
-    "opentelemetry-sdk==1.45.2",
-    "opentelemetry-exporter-otlp-proto-http==1.45.2",
-    "opentelemetry-instrumentation-requests==0.66b2",
-    "opentelemetry-instrumentation-threading==0.66b2",
     "pywin32==312; sys_platform == 'win32'",
     "tomli==2.5.0",
     "wcmatch==11.2", # GHSA-53pm-wgxf-c6qf. Remove when Semgrep accepts a patched release.
@@ -148,29 +142,29 @@ notebooks = { requires-python = ">=3.15" }
 
 [dependency-groups]
 build = [
-    "cython==3.3.1",
+    "cython==3.3.2",
     "hatchling==1.33.0",
     "requests==2.34.2",
-    "semver==3.1.1",
+    "semver==3.2.1",
     "setuptools==84.2.1",
     "wheel==0.48.0",
 ]
 dev = [
     { include-group = "tooling" },
     "actionlint-py==1.7.12.25",
-    "research-repo-tools[python-tools,semgrep]==0.3.3",
+    "research-repo-tools[python-tools,semgrep]==0.3.6",
     "shellcheck-py==0.11.0.1",
-    "shfmt-py==4.2.0",
+    "shfmt-py==4.3.0",
     "yamllint==1.38.0",
 ]
 notebooks = [
-    "research-repo-tools[notebooks,python-tools]==0.3.3",
+    "research-repo-tools[notebooks,python-tools]==0.3.6",
     "jupyterlab>=4.6.2",
     "matplotlib>=3.11.1",
     "plotly>=6.9.0",
     "polars>=1.43.2",
 ]
-tooling = [ "research-repo-tools[python-tools]==0.3.3" ]
+tooling = [ "research-repo-tools[python-tools]==0.3.6" ]
 
 [tool.research-repo-tools.changelog]
 owner = "acgetchell"
@@ -205,6 +199,7 @@ required-assets = [ "causal-triangulations-{version}.crate", "causal-triangulati
 [tool.research-repo-tools.toolchain]
 inherit-python = true
 inherit-python-tools = true
+inherit-rust = true
 
 [tool.research-repo-tools.toolchain.binaries]
 gitleaks = "8.30.1"
@@ -213,16 +208,16 @@ osv-scanner = "2.7.1"
 [tool.research-repo-tools.toolchain.cargo]
 cargo-audit = "0.23.0"
 cargo-edit = "0.13.14"
-cargo-llvm-cov = "0.9.2"
+cargo-llvm-cov = "0.9.4"
 cargo-machete = "0.10.1"
 cargo-nextest = "0.9.152"
 clippy-sarif = "0.8.0"
-dprint = "0.65.0"
+dprint = "0.66.3"
 git-cliff = "2.14.2"
-rumdl = "0.3.9"
+rumdl = "0.4.1"
 sarif-fmt = "0.8.0"
 taplo-cli = "0.10.0"
-typos-cli = "1.52.2"
+typos-cli = "1.53.0"
 zizmor = "1.33.1"
 
 [tool.research-repo-tools.zizmor]
@@ -258,6 +253,7 @@ timeout = 300
 [tool.research-repo-tools.release]
 date-policy = "declared"
 tag-policy = "canonical-stable"
+published-dependencies = [ "research-repo-tools" ]
 required-files = [ "Cargo.lock", "pyproject.toml", "uv.lock", "CITATION.cff", "CHANGELOG.md", "README.md" ]
 exclude = [ "docs/archive/**", "docs/performance/**" ]
 

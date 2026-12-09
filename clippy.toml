@@ -1,9 +1,6 @@
 # Clippy configuration for the causal-triangulations crate
 # This ensures consistent configuration across all developers and IDEs
 
-# Minimum Supported Rust Version
-msrv = "1.100.0"
-
 # Permit Clippy suggestions that change exported APIs when they improve
 # correctness, performance, or orthogonality.
 avoid-breaking-exported-api = false

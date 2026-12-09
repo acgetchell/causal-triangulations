@@ -7,9 +7,7 @@ Consumer integration tests live under [`tests/tooling/`](../tests/tooling/).
 `release-evidence.toml` declares the required main-push jobs and signed Cargo archive. `draft-receipt.toml` identifies the original tag workflow.
 `release-assets.toml` binds staging to the CDT repository and expected draft title. `performance-release.toml` selects the measurement,
 report and README declarations for the series in `benchmark-series/cdt-release-signal.toml`.
-`verify_registry_candidate.py` joins CDT's operator dispatch and published-event receipt to its four original release assets.
-The installed RRT package authenticates the artifact, signed crate, benchmark archive, series history and source binding.
-[RRT #285](https://github.com/acgetchell/research-repo-tools/issues/285) tracks moving the published-event verification upstream.
+`release-workflow.toml` and `published-event.toml` configure RRT to verify CDT’s signed crate, benchmark assets and original published-event receipt.
 The [release guide](../docs/RELEASING.md) describes package verification, draft review and recovery.
 Tooling, notebooks and Semgrep share the root Python 3.15 environment. RRT's Semgrep extra supplies the supported range and compatibility overrides.
 The root manifest applies those overrides and requires a scanner wheel. The lock selects the exact version.
@@ -31,7 +29,9 @@ responses to check the original draft ID, staged asset IDs and raw archive bytes
 and report wiring.
 The report-to-README integration verifies absolute timings, confidence bounds, and relative changes together. Tests never contact CodeRabbit.
 
-Generic parser, renderer, subprocess, and notebook infrastructure tests belong to `research-repo-tools` and are not duplicated here.
+RRT tests release dispatch, retries, receipt authentication, signed artifacts and registry checksums in its public consumer suite.
+CDT tests how its policies bind the real Actions jobs, custom run titles, approval boundary and maintainer recipes. RRT also owns notebook launch,
+process handling and timing-report serialization. CDT selects the notebooks, timing workloads and scientific evidence.
 
 `test_shared_adoption.py` exercises the published package with CDT's notebook selector, exact Action allowlist, inherited Python tool profile, four
 exploratory timing workloads, and serial/parallel CI graph. `examples.toml` adds semantic output contracts to Cargo-discovered examples;
