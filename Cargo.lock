@@ -248,7 +248,7 @@ dependencies = [
  "dirs",
  "env_logger",
  "flate2",
- "la-stack",
+ "la-stack 0.6.0",
  "log",
  "markov-chain-monte-carlo",
  "num-rational",
@@ -482,7 +482,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2aaf14a6373443e19cb54006679ee3e7e1f0380743633ba733171c1f52c1586"
 dependencies = [
  "ciborium",
- "la-stack",
+ "la-stack 0.5.4",
  "num-traits",
  "ordered-float",
  "rand",
@@ -815,6 +815,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "880e36fd5576f67e0c6a1f21c841fd1de79d52aa2f8ae88fc97645546a6539ba"
 dependencies = [
  "num-bigint",
+ "num-rational",
+ "num-traits",
+]
+
+[[package]]
+name = "la-stack"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1332a7e42a19cdcb8532ee63b3c23878e65989f367160f8493f87bb29ac809b0"
+dependencies = [
+ "num-bigint",
+ "num-integer",
  "num-rational",
  "num-traits",
 ]
